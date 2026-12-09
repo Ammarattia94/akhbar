@@ -52,6 +52,12 @@
       "at": "2026-12-09T20:57:27.641820+00:00"
     }
   ],
+  "fixtures": [
+    {
+      "date": "2026-12-09",
+      "games": 10
+    }
+  ],
   "posts": [
     {
       "slot": "news",
@@ -106,6 +112,12 @@
       "media_id": "18151150897566941",
       "at": "2026-12-09T20:57:27.641820+00:00",
       "summary": "Slovan Bratislava 0-3 Shakhtar Donetsk | MVP Marlon Gomes"
+    },
+    {
+      "slot": "Today's matches",
+      "media_id": "18078097034766599",
+      "at": "2026-12-09T21:20:47.643666+00:00",
+      "summary": "Today's matches: 10 games"
     }
   ]
 }
