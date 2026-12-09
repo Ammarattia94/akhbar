@@ -98,3 +98,7 @@ fpl:
   differential_max_ownership: 10.0
   min_minutes: 270                # ignore players with too few minutes this season
   rotate_themes: ["fixtures", "differentials", "price_watch"]
+
+# Club websites: last photo source (squad page URL, men's first team). Others are found automatically.
+club_sites:
+  Lille: "https://www.losc.fr/effectif/lille/76"
