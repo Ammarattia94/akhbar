@@ -96,6 +96,53 @@ def _plain(text: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFKD", text or "") if not unicodedata.combining(c)).lower().strip()
 
 
+_team_names: dict[str, list[str]] = {}
+
+
+def _tsdb(endpoint: str, params: dict) -> dict:
+    """TheSportsDB JSON. The free plan answers 429 when asked too fast: wait and retry
+    (up to ~1.5 minutes) instead of giving up on the photo."""
+    import time
+
+    url = SPORTSDB.replace("searchplayers.php", endpoint)
+    for wait in (0, 5, 15, 30, 45):
+        time.sleep(wait)
+        try:
+            r = httpx.get(url, params=params, timeout=30, follow_redirects=True)
+        except httpx.HTTPError as exc:
+            log.warning("TheSportsDB %s failed: %s", endpoint, exc)
+            continue
+        if r.status_code == 429:
+            log.info("TheSportsDB busy (429); retrying")
+            continue
+        try:
+            return r.json() or {}
+        except ValueError:
+            return {}
+    log.warning("TheSportsDB %s gave up after retries", endpoint)
+    return {}
+
+
+def _names_of_team(team_id: str) -> list[str]:
+    """TheSportsDB's names for a club: main name, alternates ("Athletic Club, Athletic Bilbao") and short name."""
+    if not team_id:
+        return []
+    if team_id not in _team_names:
+        t = (_tsdb("lookupteam.php", {"id": team_id}).get("teams") or [{}])[0]
+        names = [t.get("strTeam") or ""] + [n.strip() for n in (t.get("strTeamAlternate") or "").split(",")]
+        _team_names[team_id] = [n for n in names if n]
+    return _team_names[team_id]
+
+
+def club_matches(club: str, player: dict) -> bool:
+    """Is the player's CURRENT club on TheSportsDB the same club (by any of its names)?"""
+    from . import teamnames
+
+    if teamnames.score(club, player.get("strTeam") or "") >= 85:
+        return True
+    return any(teamnames.score(club, n) >= 85 for n in _names_of_team(player.get("idTeam") or ""))
+
+
 def sportsdb(name: str, club: str) -> Photo | None:
     """TheSportsDB cut-out, used only when both the player's name and current club match."""
     from rapidfuzz import fuzz
@@ -104,13 +151,8 @@ def sportsdb(name: str, club: str) -> Photo | None:
 
     if not name or not club:
         return None
-    try:
-        r = httpx.get(SPORTSDB, params={"p": name}, timeout=30, follow_redirects=True)
-        players = (r.json() or {}).get("player") or []
-    except (httpx.HTTPError, ValueError) as exc:
-        log.warning("TheSportsDB lookup for %s failed: %s", name, exc)
-        return None
-    at_club = [p for p in players if teamnames.score(club, p.get("strTeam") or "") >= 85]
+    players = _tsdb("searchplayers.php", {"p": name}).get("player") or []
+    at_club = [p for p in players if club_matches(club, p)]
     surname = _plain(name).split()[-1] if name.split() else ""
     same_surname = [p for p in at_club if _plain(p.get("strPlayer") or "").split()[-1:] == [surname]]
     for p in at_club:

@@ -151,9 +151,11 @@ def build_post(match: espn.Match, cfg: dict, site_dir: Path, run_id: str) -> dic
     body, used_ai = write_match(post.facts(match, best), cfg)
     title = f"{match.home.name} {match.home.score}-{match.away.score} {match.away.name}"
     log.info("%s | MVP %s (%s)", title, best.player.name, ", ".join(best.reasons))
+    if pic is None:
+        log.warning("%s: no verified photo for MVP %s (%s); club badge used", title, best.player.name, team.name)
     return {
         "kind": "carousel" if len(out["slides"]) > 1 else "single",
-        "label": match.league_name,
+        "label": match.league_name + ("" if pic else f" ⚠️ no verified photo for {best.player.name}"),
         "images": [f"{run_id}/{p.name}" for p in out["slides"]],
         "story": f"{run_id}/{out['story'].name}",
         "caption": finish_caption(body, hashtags(match, cfg)),
