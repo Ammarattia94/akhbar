@@ -82,3 +82,15 @@ def fpl_cards(data: dict) -> dict:
     lines += ["", "Calls come from the official FPL numbers (form, xGI, fixtures, minutes) run through our model.",
               "Who are you bringing in? 👇"]
     return {"takes": takes, "move_take": move_take, "caption": "\n".join(lines)}
+
+
+def halftime(facts: dict) -> str:
+    lines = [f"HT: {facts['half_time_score']} ⏱️"]
+    goals = [g for g in (facts.get("home_scorers"), facts.get("away_scorers")) if g and g != "none"]
+    if goals:
+        lines.append("Goals: " + " | ".join(goals))
+    stats = facts.get("first_half_stats") or {}
+    if "Shots" in stats:
+        lines.append(f"Shots {stats['Shots']}" + (f", possession {stats['Possession']}" if "Possession" in stats else ""))
+    lines.append("Who takes the second half? 👇")
+    return "\n".join(lines)

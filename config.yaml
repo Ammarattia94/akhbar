@@ -79,6 +79,9 @@ matches:
   max_per_run: 2                # posts per 5-minute run, so a busy night is spread out
   min_minutes_after_kickoff: 125  # wait ~10 min after full time for the stats to settle
   max_age_hours: 14             # ignore matches older than this
+  halftime: true                # also post each match at half time
+  halftime_max_per_run: 4
+  halftime_late_minutes: 15     # still post up to 15 min into the second half (half-time score)
 
 fpl:
   post_after_utc: "17:00"       # daily FPL buy & sell post goes out at the first check after this time

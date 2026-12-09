@@ -87,6 +87,19 @@ Data:
 {data}
 """
 
+HALFTIME_PROMPT = """You write captions for an English-language Instagram account that posts live match updates (Premier League, La Liga, Champions League).
+
+Write the caption for a HALF-TIME post about the match below. The image shows the half-time score, the first-half scorers and (if given) first-half team stats. Rules:
+- Use ONLY the facts in the data (JSON). Never add names, quotes, minutes, standings, history or any number that is not in the data.
+- Line 1: "HT: " and the score as a short hook.
+- Then 1 or 2 short lines with our read of the first half, from the scorers and stats only.
+- At most 400 characters, British English, at most 2 emojis. End with a short question about the second half.
+- Do not include hashtags; they are added automatically.
+
+Data:
+{data}
+"""
+
 FPL_CARDS_SCHEMA = {
     "type": "object",
     "properties": {
@@ -218,6 +231,16 @@ def write_match(facts: dict, cfg: dict) -> tuple[str, bool]:
     if out is None or not out.get("caption", "").strip():
         return templates_text.match(facts), False
     return _trim(out["caption"], 1200), True
+
+
+def write_halftime(facts: dict, cfg: dict) -> tuple[str, bool]:
+    """Half-time caption. Returns (caption body, used_ai)."""
+    wcfg = cfg.get("writer", {})
+    out = run_claude(HALFTIME_PROMPT.format(data=json.dumps(facts, ensure_ascii=False, indent=1)), MATCH_SCHEMA,
+                     wcfg.get("model", "sonnet"), int(wcfg.get("timeout_seconds", 180)))
+    if out is None or not out.get("caption", "").strip():
+        return templates_text.halftime(facts), False
+    return _trim(out["caption"], 800), True
 
 
 def write_fpl_cards(data: dict, cfg: dict) -> tuple[list[str], str, str, bool]:

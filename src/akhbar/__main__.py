@@ -96,11 +96,20 @@ def build_matches(cfg: dict, state: dict, now: datetime, site_dir: Path, run_id:
     from .matches import pipeline
     from .matches.fpl_mvp import NotReady
 
-    matches = pipeline.pending(state, cfg, now)
-    if not matches:
-        return "no finished matches waiting"
-    limit = int(cfg.get("matches", {}).get("max_per_run", 2))
     posts, failed = [], False
+    # half time first: it is only worth posting during the break
+    ht_limit = int(cfg.get("matches", {}).get("halftime_max_per_run", 4))
+    for m in pipeline.pending_halftime(state, cfg, now)[:ht_limit]:
+        k = pipeline.ht_key(m.league, m.id)
+        try:
+            posts.append(pipeline.build_halftime_post(m, cfg, site_dir, run_id))
+        except Exception as exc:
+            log.exception("building %s failed", k)
+            pipeline.record_failure(state, k, f"build: {exc}", now.isoformat())
+            failed = True
+
+    matches = pipeline.pending(state, cfg, now)
+    limit = int(cfg.get("matches", {}).get("max_per_run", 2))
     for m in matches[:limit]:
         k = pipeline.key(m.league, m.id)
         try:
@@ -115,7 +124,7 @@ def build_matches(cfg: dict, state: dict, now: datetime, site_dir: Path, run_id:
         save_state(state)  # remembered, so a broken match is not rebuilt every 5 minutes
         _gh_output(state_changed="true")
     if not posts:
-        return "no match post could be built"
+        return "no match post could be built" if matches else "no finished matches waiting"
     return posts
 
 
@@ -248,11 +257,12 @@ def cmd_check(args) -> int:
             due = False
         slot = "fpl" if due else "matches"
     if slot == "matches":
-        from .matches.pipeline import pending
+        from .matches.pipeline import pending, pending_halftime
 
+        ht = pending_halftime(state, cfg, now)
         waiting = pending(state, cfg, now)
-        log.info("%d match(es) ready to post", len(waiting))
-        run = bool(waiting)
+        log.info("%d half-time and %d full-time post(s) ready", len(ht), len(waiting))
+        run = bool(ht or waiting)
     else:
         run = True
     _gh_output(slot=slot, run="true" if run else "false")

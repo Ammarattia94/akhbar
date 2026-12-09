@@ -37,7 +37,7 @@ def _club_info(bootstrap: dict) -> dict[int, dict]:
 def build(cfg: dict, state: dict, now: datetime, site_dir: Path, run_id: str, force: bool) -> dict | str:
     from ..matches import headshots
     from ..matches.post import logo_uri, render_story
-    from ..matches.themes import FPL as T
+    from ..matches.themes import FPL_POSTER as P
     from ..render.render import html, render_pages
     from ..writer import finish_caption, write_fpl_cards
     from .analysis import analyse, choose_theme
@@ -87,21 +87,20 @@ def build(cfg: dict, state: dict, now: datetime, site_dir: Path, run_id: str, fo
     brand = cfg["brand"]
     total = 1 + len(p.cards) + (1 if p.move else 0)
     hero = p.buys[0].player
-    pages = [html("fpl_cover.v2.html.j2", t=T, brand=brand, plan=p, crests=crests, hero_photo=photos.get(hero.id),
+    pages = [html("fpl_cover.v2.html.j2", p=P, brand=brand, plan=p, crests=crests, hero_photo=photos.get(hero.id),
                   hero_crest=crests.get(hero.id), hero_color=clubs.get(hero.team_id, {}).get("color", "#3a3f55"))]
     for i, c in enumerate(p.cards, start=2):
         info = clubs.get(c.player.team_id, {})
-        pages.append(html("fpl_call.html.j2", t=T, brand=brand, card=c, gw=p.gw, gw_range=p.gw_range,
+        pages.append(html("fpl_call.html.j2", p=P, brand=brand, card=c, gw=p.gw, gw_range=p.gw_range,
                           index=i, total=total, photo=photos.get(c.player.id), crest=crests.get(c.player.id),
                           club_name=info.get("name", c.player.team), club_color=info.get("color", "#3a3f55")))
     if p.move:
-        credits = " · ".join(ph.credit.replace("Photo: ", "") for ph in
-                             (photos.get(p.move.sell.id), photos.get(p.move.buy.id)) if ph)
-        pages.append(html("fpl_move.html.j2", t=T, brand=brand, plan=p, index=total, total=total,
-                          photos=photos, crests=crests, credits=("Photos: " + credits) if credits else "Data: official FPL API · our model"))
+        colors = {pl.id: clubs.get(pl.team_id, {}).get("color", "#3a3f55") for pl in (p.move.sell, p.move.buy)}
+        pages.append(html("fpl_move.html.j2", p=P, brand=brand, plan=p, index=total, total=total,
+                          photos=photos, crests=crests, colors=colors))
     out_dir = site_dir / run_id
     slides = render_pages(pages, out_dir, "fpl")
-    story = render_story(slides[0], p.title, cfg, T["bg"], T["buy"], T["buy_ink"], out_dir, "fpl")
+    story = render_story(slides[0], p.title, cfg, P, out_dir, "fpl")
 
     return {
         "kind": "carousel",

@@ -1,92 +1,74 @@
-{% from "_visual.html.j2" import visual, visual_css %}
+{% import "_poster.html.j2" as ps %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@500;600;700;800;900&display=block" rel="stylesheet">
+{{ ps.fonts() }}
 <style>
-  :root {
-    --bg: {{ t.bg }}; --call: {{ t.buy if card.verdict == "BUY" else t.sell }};
-    --call-ink: {{ t.buy_ink if card.verdict == "BUY" else t.sell_ink }};
-    --comp-bg: {{ t.comp_bg }}; --comp-ink: {{ t.comp_ink }};
-    --club: {{ club_color }}; --text: #ffffff; --muted: #c3c8da;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 1080px; height: 1350px; overflow: hidden; background: var(--bg); color: var(--text);
-               font-family: "Inter", "Segoe UI", "DejaVu Sans", Arial, sans-serif; }
-{{ visual_css() }}
-  .photo img.p { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
-  .nophoto { width: 100%; height: 100%; display: flex; align-items: flex-start; justify-content: center; padding-top: 120px;
-             background: radial-gradient(700px 560px at 50% 34%, color-mix(in srgb, var(--club) 65%, #000), var(--bg) 78%); }
-  .disc { width: 360px; height: 360px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center;
-          box-shadow: 0 30px 80px rgba(0,0,0,.5), 0 0 0 14px color-mix(in srgb, var(--club) 55%, transparent); }
-  .disc img { width: 250px; height: 250px; object-fit: contain; }
-  .fade { position: absolute; left: 0; right: 0; top: 330px; height: 500px;
-          background: linear-gradient(to bottom, transparent, var(--bg) 90%); }
-  .glow { position: absolute; left: 0; right: 0; top: 820px; bottom: 0;
-          background: radial-gradient(900px 400px at 0% 100%, color-mix(in srgb, var(--call) 14%, transparent), transparent 70%); }
-  .top { position: absolute; top: 44px; left: 48px; right: 48px; display: flex; justify-content: space-between; align-items: center; }
-  .comp { background: var(--comp-bg); color: var(--comp-ink); font-weight: 900; font-size: 26px; letter-spacing: 2px;
-          text-transform: uppercase; padding: 10px 18px; border-radius: 6px; }
-  .count { background: rgba(0,0,0,.55); font-weight: 800; font-size: 24px; padding: 10px 16px; border-radius: 6px; }
+  :root { --bg: {{ p.bg }}; --ink: {{ p.ink }}; --dots: {{ club_color }};
+          --hot: {{ p.buy if card.verdict == "BUY" else p.sell }}; --hot-ink: {{ p.buy_ink if card.verdict == "BUY" else p.sell_ink }}; }
+{{ ps.css() }}
+  .name { position: absolute; left: 44px; top: 140px; z-index: 2; font-family: "Anton", Impact, sans-serif;
+          text-transform: uppercase; line-height: .84; letter-spacing: -2px; }
+  .name .first { display: block; font-size: 150px; color: transparent; -webkit-text-stroke: 3px var(--ink); }
+  .name .last { display: block; font-size: 220px; white-space: nowrap; }
+  .player { position: absolute; z-index: 4; right: -230px; bottom: 350px; height: 780px; width: auto;
+            filter: drop-shadow(-18px 10px 0 rgba(0,0,0,.3)); }
+  .photo-full { position: absolute; z-index: 1; right: 0; top: 0; width: 600px; height: 1000px; object-fit: cover; object-position: 50% 20%;
+                -webkit-mask-image: linear-gradient(to left, #000 55%, transparent); mask-image: linear-gradient(to left, #000 55%, transparent); }
+  .crest-big { position: absolute; z-index: 1; right: -90px; top: 230px; width: 620px; height: 620px; object-fit: contain; opacity: .9;
+               transform: rotate(-8deg); filter: drop-shadow(-16px 12px 0 rgba(0,0,0,.25)); }
 
-  .block { position: absolute; left: 48px; right: 48px; top: 500px; }
-  .banner { display: inline-flex; align-items: center; gap: 14px; background: #fff; color: var(--bg);
-            font-weight: 900; font-size: 28px; letter-spacing: 3px; padding: 8px 22px 8px 8px;
-            transform: skewX(-8deg); box-shadow: 8px 8px 0 rgba(0,0,0,.35); }
-  .banner b { background: var(--call); color: var(--call-ink); padding: 4px 18px; font-size: 40px; letter-spacing: 4px; }
-  .name { font-family: "Bebas Neue", Impact, sans-serif; font-size: 140px; line-height: .9; margin-top: 18px;
-          text-shadow: 0 6px 24px rgba(0,0,0,.55); white-space: nowrap; overflow: hidden; }
-  .club { display: flex; align-items: center; gap: 12px; font-size: 28px; font-weight: 700; color: var(--muted); margin-top: 8px; }
-  .club img { width: 44px; height: 44px; object-fit: contain; background: #fff; border-radius: 50%; padding: 5px; }
-  .club b { color: #fff; }
-  .take { margin-top: 22px; border-left: 8px solid var(--call); padding: 6px 0 6px 22px;
-          font-size: 31px; font-weight: 700; line-height: 1.3; }
-  .take small { display: block; font-size: 18px; font-weight: 900; letter-spacing: 3px; color: var(--call); margin-bottom: 4px; }
+  .sticker { left: 52px; top: 470px; }
+  .sticker b { font-size: 120px; line-height: .9; letter-spacing: 3px; }
+  .club { position: absolute; z-index: 6; left: 56px; top: 680px; display: flex; align-items: center; gap: 14px;
+          font-weight: 800; font-size: 28px; letter-spacing: 2px; text-transform: uppercase; }
+  .club img { width: 46px; height: 46px; object-fit: contain; }
+  .take { position: absolute; z-index: 6; left: 56px; width: 440px; top: 750px; font-weight: 700; font-size: 31px; line-height: 1.16; }
+  .take small { display: block; font-weight: 900; font-size: 22px; letter-spacing: 4px; color: var(--hot); margin-bottom: 6px; }
 
-  .stats { position: absolute; left: 48px; right: 48px; top: 1000px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-  .stat { background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.14); border-radius: 12px; padding: 12px 16px 10px; }
-  .stat .v { font-family: "Bebas Neue", Impact, sans-serif; font-size: 62px; line-height: .95; }
-  .stat .k { font-size: 17px; font-weight: 800; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; }
-  .stat.hl { border-color: var(--call); }
-  .stat.hl .v { color: var(--call); }
+  .strip { position: absolute; z-index: 8; left: 0; right: 0; top: 1000px; height: 170px; background: var(--ink); color: var(--bg);
+           display: grid; grid-template-columns: repeat(4, 1fr); align-items: center; padding: 0 56px; }
+  .st .v { font-family: "Anton", Impact, sans-serif; font-size: 78px; line-height: 1; }
+  .st .k { font-weight: 900; font-size: 22px; letter-spacing: 2px; text-transform: uppercase; opacity: .7; }
+  .st.hl .v { box-shadow: inset 0 -14px 0 color-mix(in srgb, var(--hot) 75%, transparent); display: inline-block; }
 
-  .fx { position: absolute; left: 48px; right: 48px; top: 1156px; display: flex; align-items: center; gap: 12px; }
-  .fx .k { font-size: 18px; font-weight: 900; letter-spacing: 3px; color: var(--muted); width: 92px; line-height: 1.1; }
-  .fx .f { flex: 1; text-align: center; font-weight: 900; font-size: 24px; padding: 12px 6px; border-radius: 8px; }
+  .fx { position: absolute; z-index: 6; left: 56px; right: 56px; top: 1192px; display: flex; align-items: center; gap: 10px; }
+  .fx .k { font-weight: 900; font-size: 22px; letter-spacing: 3px; width: 96px; line-height: 1.05; }
+  .fx .f { flex: 1; text-align: center; font-weight: 900; font-size: 26px; letter-spacing: 1px; padding: 10px 4px 8px; }
   .d1, .d2 { background: #00b86b; color: #fff; }
   .d3 { background: #e7e9f0; color: #1a1f33; }
   .d4 { background: #ff4d6d; color: #fff; }
   .d5 { background: #8a0f2a; color: #fff; }
-
-  .foot { position: absolute; left: 48px; right: 48px; bottom: 22px; display: flex; justify-content: space-between;
-          font-size: 16px; color: color-mix(in srgb, var(--muted) 70%, var(--bg)); }
-  .foot b { color: #fff; font-size: 20px; }
 </style>
 </head>
 <body>
-  {{ visual(photo, crest, 820, club_color) }}
-  <div class="fade"></div><div class="glow"></div>
-  <div class="top"><div class="comp">FPL · GW{{ gw }}</div><div class="count">{{ index }}/{{ total }}</div></div>
+  <div class="dots"></div>
+  <div class="head"><span class="comp">FPL · GW{{ gw }}</span><span class="date">{{ index }}/{{ total }}</span></div>
 
-  <div class="block">
-    <div class="banner"><b>{{ card.verdict }}</b>{{ card.tag }}</div>
-    <div class="name" data-fit="80">{{ card.player.name }}</div>
-    <div class="club">{% if crest %}<img src="{{ crest }}" alt="">{% endif %}{{ club_name }} · {{ card.player.pos }} · <b>£{{ "%.1f"|format(card.player.price) }}m</b></div>
-    <div class="take"><small>OUR TAKE</small>{{ card.take }}</div>
+  {% set full = card.player.full_name or card.player.name %}
+  {% set parts = full.split(" ", 1) if " " in card.player.name or full == card.player.name else [full.split(" ")[0], card.player.name] %}
+  <div class="name">
+    {% if parts|length > 1 %}<span class="first" data-fit="70" data-max="{{ 600 if (photo or crest) else 980 }}">{{ parts[0] }}</span>{% endif %}
+    <span class="last" data-fit="90" data-max="{{ 600 if (photo or crest) else 980 }}">{{ parts[-1] }}</span>
   </div>
+  {% if photo and photo.kind == "cutout" %}<img class="player" src="{{ photo.data_uri }}" alt="">
+  {% elif photo %}<img class="photo-full" src="{{ photo.data_uri }}" alt="">
+  {% elif crest %}<img class="crest-big" src="{{ crest }}" alt="">{% endif %}
 
-  <div class="stats">
-    <div class="stat"><div class="v">{{ "%.1f"|format(card.player.form) }}</div><div class="k">Form</div></div>
+  <div class="sticker"><b>{{ card.verdict }}</b><span>{{ card.tag }}</span></div>
+  <div class="club">{% if crest %}<img src="{{ crest }}" alt="">{% endif %}{{ club_name }} · {{ card.player.pos }} · £{{ "%.1f"|format(card.player.price) }}m</div>
+  <div class="take"><small>OUR TAKE</small>{{ card.take }}</div>
+
+  <div class="strip">
+    <div class="st"><div class="v">{{ "%.1f"|format(card.player.form) }}</div><div class="k">Form</div></div>
     {% if card.player.pos == "GKP" %}
-    <div class="stat"><div class="v">{{ "%.1f"|format(card.player.ppg) }}</div><div class="k">Pts / game</div></div>
+    <div class="st"><div class="v">{{ "%.1f"|format(card.player.ppg) }}</div><div class="k">Pts / game</div></div>
     {% else %}
-    <div class="stat"><div class="v">{{ "%.2f"|format(card.player.xgi90) }}</div><div class="k">xGI / 90</div></div>
+    <div class="st"><div class="v">{{ "%.2f"|format(card.player.xgi90) }}</div><div class="k">xGI / 90</div></div>
     {% endif %}
-    <div class="stat"><div class="v">{{ "%.1f"|format(card.player.ownership) }}%</div><div class="k">Owned</div></div>
-    <div class="stat hl"><div class="v">{{ "%.1f"|format(card.player.projected) }}</div><div class="k">Proj. {{ gw_range }}</div></div>
+    <div class="st"><div class="v">{{ "%.1f"|format(card.player.ownership) }}%</div><div class="k">Owned</div></div>
+    <div class="st hl"><div class="v">{{ "%.1f"|format(card.player.projected) }}</div><div class="k">Proj. {{ gw_range }}</div></div>
   </div>
 
   <div class="fx">
@@ -94,15 +76,8 @@
     {% for f in card.player.fixtures[:4] %}<div class="f d{{ f.difficulty }}">{{ f.opponent }} ({{ "H" if f.home else "A" }})</div>{% endfor %}
   </div>
 
-  <div class="foot"><span>{{ photo.credit if photo else "Data: official FPL API · our model" }}</span><b>{{ brand.handle }}</b></div>
-<script>
-  window.fitText = () => {
-    document.querySelectorAll("[data-fit]").forEach(el => {
-      let size = parseFloat(getComputedStyle(el).fontSize);
-      const min = parseFloat(el.dataset.fit) || 40;
-      while (el.scrollWidth > el.clientWidth + 1 && size > min) { size -= 4; el.style.fontSize = size + "px"; }
-    });
-  };
-</script>
+  <div class="foot"><span></span><b>{{ brand.handle }}</b></div>
+  {{ ps.grain() }}
+{{ ps.fit_script(1000) }}
 </body>
 </html>

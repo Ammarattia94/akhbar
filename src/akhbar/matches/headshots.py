@@ -60,6 +60,13 @@ def espn(athlete_id: str | None) -> Photo | None:
 SPORTSDB = "https://www.thesportsdb.com/api/v1/json/123/searchplayers.php"
 
 
+def _plain(text: str) -> str:
+    """Lower case without accents: "Álex" -> "alex"."""
+    import unicodedata
+
+    return "".join(c for c in unicodedata.normalize("NFKD", text or "") if not unicodedata.combining(c)).lower().strip()
+
+
 def sportsdb(name: str, club: str) -> Photo | None:
     """TheSportsDB cut-out, used only when both the player's name and current club match."""
     from rapidfuzz import fuzz
@@ -74,8 +81,14 @@ def sportsdb(name: str, club: str) -> Photo | None:
     except (httpx.HTTPError, ValueError) as exc:
         log.warning("TheSportsDB lookup for %s failed: %s", name, exc)
         return None
-    for p in players:
-        if fuzz.WRatio(name, p.get("strPlayer") or "") < 90 or teamnames.score(club, p.get("strTeam") or "") < 85:
+    at_club = [p for p in players if teamnames.score(club, p.get("strTeam") or "") >= 85]
+    surname = _plain(name).split()[-1] if name.split() else ""
+    same_surname = [p for p in at_club if _plain(p.get("strPlayer") or "").split()[-1:] == [surname]]
+    for p in at_club:
+        full = fuzz.WRatio(_plain(name), _plain(p.get("strPlayer") or "")) >= 90
+        # "Alejandro Grimaldo" vs "Álex Grimaldo": same surname at the same current club, and the only one there
+        short = len(same_surname) == 1 and p is same_surname[0] and len(surname) >= 3
+        if not (full or short):
             continue
         for key, kind in (("strCutout", "cutout"), ("strRender", "cutout"), ("strThumb", "photo")):
             url = p.get(key)

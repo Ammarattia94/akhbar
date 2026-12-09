@@ -36,5 +36,22 @@ FPL = {
 }
 
 
+# Poster look (flat colour, grain, halftone): background, text, sticker colour, sticker text,
+# and a second colour for the away side of the stat bars
+POSTER = {
+    "esp.1": {"bg": "#0b0f1c", "ink": "#ffffff", "hot": "#e10600", "hot_ink": "#ffffff", "alt": "#ffffff"},
+    "eng.1": {"bg": "#37003c", "ink": "#ffffff", "hot": "#00ff85", "hot_ink": "#37003c", "alt": "#ff2882"},
+    "uefa.champions": {"bg": "#071a52", "ink": "#ffffff", "hot": "#ffffff", "hot_ink": "#071a52", "alt": "#3d7bff"},
+}
+
+# FPL posters: near-black, green for BUY, red for SELL
+FPL_POSTER = {"bg": "#101014", "ink": "#ffffff", "hot": "#00e08a", "hot_ink": "#062014",
+              "buy": "#00e08a", "buy_ink": "#062014", "sell": "#ff3b5c", "sell_ink": "#ffffff"}
+
+
 def theme_for(league: str) -> dict:
     return THEMES.get(league, THEMES["esp.1"])
+
+
+def poster_for(league: str) -> dict:
+    return POSTER.get(league, POSTER["esp.1"])

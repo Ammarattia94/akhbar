@@ -58,6 +58,56 @@ def pending(state: dict, cfg: dict, now: datetime) -> list[espn.Match]:
     return out
 
 
+def ht_key(league: str, event_id: str) -> str:
+    return f"ht:{league}:{event_id}"
+
+
+def pending_halftime(state: dict, cfg: dict, now: datetime) -> list[espn.Match]:
+    """Matches at half time (or just after) that have no half-time post yet."""
+    mcfg = cfg.get("matches", {})
+    if not mcfg.get("halftime", True):
+        return []
+    done = finished_keys(state)
+    out: list[espn.Match] = []
+    for league, event_id in espn.halftime_event_ids(now, mcfg.get("leagues"), int(mcfg.get("halftime_late_minutes", 15))):
+        if ht_key(league, event_id) in done:
+            continue
+        try:
+            out.append(espn.fetch_match(league, event_id))
+        except httpx.HTTPError as exc:
+            log.warning("ESPN summary %s failed: %s", event_id, exc)
+    out.sort(key=lambda m: m.kickoff)
+    return out
+
+
+def build_halftime_post(match: espn.Match, cfg: dict, site_dir: Path, run_id: str) -> dict:
+    from ..writer import finish_caption, write_halftime
+    from . import post
+
+    prefix = f"ht-{match.league.replace('.', '')}-{match.id}"
+    out = post.render_halftime(match, cfg, site_dir / run_id, prefix)
+    facts = post.ht_facts(match)
+    if out.get("top"):
+        facts["top_player_first_half"] = {"name": out["top"].player.name,
+                                          "team": match.team(out["top"].player.team_id).name,
+                                          "reasons": out["top"].reasons}
+    body, used_ai = write_halftime(facts, cfg)
+    h, a = post.ht_score(match)
+    title = f"HT {match.home.name} {h}-{a} {match.away.name}"
+    log.info("%s", title)
+    tags = [t for t in hashtags(match, cfg) if t != "#MatchReport" and t != "#MVP"] + ["#HalfTime"]
+    return {
+        "kind": "carousel" if len(out["slides"]) > 1 else "single",
+        "label": f"{match.league_name} · Half time",
+        "images": [f"{run_id}/{p.name}" for p in out["slides"]],
+        "story": f"{run_id}/{out['story'].name}",
+        "caption": finish_caption(body, tags),
+        "used_ai": used_ai,
+        "state_update": {"matches": [{"id": ht_key(match.league, match.id), "status": "posted", "title": title}]},
+        "summary": title,
+    }
+
+
 def choose_mvp(match: espn.Match) -> MVP | None:
     """Premier League: official FPL BPS. Other competitions (or FPL not found): our stats model."""
     from . import mvp

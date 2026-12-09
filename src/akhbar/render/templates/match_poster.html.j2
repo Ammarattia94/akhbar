@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@600;700;800;900&display=block" rel="stylesheet">
+<style>
+  :root { --bg: {{ p.bg }}; --ink: {{ p.ink }}; --hot: {{ p.hot }}; --hot-ink: {{ p.hot_ink }}; --dots: {{ club }}; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1350px; overflow: hidden; background: var(--bg); color: var(--ink);
+               font-family: "Barlow Condensed", "Arial Narrow", sans-serif; }
+  /* halftone dots in the club colour, fading out from the top right */
+  .dots { position: absolute; inset: 0;
+          background-image: radial-gradient(color-mix(in srgb, var(--dots) 85%, transparent) 2.6px, transparent 3px);
+          background-size: 18px 18px;
+          -webkit-mask-image: radial-gradient(900px 900px at 100% 10%, #000 0%, transparent 70%);
+          mask-image: radial-gradient(900px 900px at 100% 10%, #000 0%, transparent 70%); opacity: .55; }
+  .grain { position: absolute; inset: 0; opacity: .22; mix-blend-mode: overlay; pointer-events: none; z-index: 20; }
+
+  .head { position: absolute; top: 46px; left: 56px; right: 56px; display: flex; justify-content: space-between; align-items: baseline;
+          font-weight: 800; font-size: 30px; letter-spacing: 3px; text-transform: uppercase; z-index: 6; }
+  .head .comp { border-bottom: 5px solid var(--hot); padding-bottom: 2px; }
+  .head .date { opacity: .75; }
+
+  /* the name sits BEHIND the player, the way matchday graphics are built */
+  .name { position: absolute; left: 44px; top: 150px; z-index: 2; font-family: "Anton", Impact, sans-serif;
+          text-transform: uppercase; line-height: .84; letter-spacing: -2px; }
+  .name .first { display: block; font-size: 170px; color: transparent; -webkit-text-stroke: 3px var(--ink); }
+  .name .last { display: block; font-size: 250px; white-space: nowrap; }
+
+  .player { position: absolute; z-index: 4; right: -150px; bottom: 290px; height: 880px; width: auto;
+            filter: drop-shadow(-18px 10px 0 rgba(0,0,0,.28)); }
+  .photo-full { position: absolute; z-index: 1; right: 0; top: 0; width: 640px; height: 1050px; object-fit: cover; object-position: 50% 20%;
+                -webkit-mask-image: linear-gradient(to left, #000 55%, transparent); mask-image: linear-gradient(to left, #000 55%, transparent); }
+  .crest-big { position: absolute; z-index: 1; right: -90px; top: 210px; width: 700px; height: 700px; object-fit: contain; opacity: .9;
+               transform: rotate(-8deg); filter: drop-shadow(-16px 12px 0 rgba(0,0,0,.25)); }
+
+  /* sticker */
+  .sticker { position: absolute; z-index: 6; left: 52px; top: 640px; transform: rotate(-5deg);
+             background: var(--hot); color: var(--hot-ink); padding: 10px 22px 6px; box-shadow: 6px 6px 0 rgba(0,0,0,.35); }
+  .sticker b { display: block; font-family: "Anton", Impact, sans-serif; font-size: 64px; line-height: .95; letter-spacing: 1px; }
+  .sticker span { display: block; font-weight: 800; font-size: 22px; letter-spacing: 4px; }
+
+  /* the numbers that made him MVP, big and raw */
+  .why { position: absolute; z-index: 6; left: 56px; top: 820px; display: flex; flex-direction: column; gap: 6px; }
+  .why .row { display: flex; align-items: baseline; gap: 14px; }
+  .why .n { font-family: "Anton", Impact, sans-serif; font-size: 84px; line-height: .9; }
+  .why .t { font-weight: 800; font-size: 30px; letter-spacing: 2px; text-transform: uppercase; max-width: 380px; line-height: 1; }
+  .club { position: absolute; z-index: 6; left: 56px; top: 770px; font-weight: 800; font-size: 28px; letter-spacing: 3px; text-transform: uppercase; opacity: .85; }
+
+  /* result strip */
+  .strip { position: absolute; z-index: 8; left: 0; right: 0; top: 1060px; height: 190px; background: var(--ink); color: var(--bg);
+           display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 44px; }
+  .t1, .t2 { display: flex; align-items: center; gap: 18px; font-weight: 900; font-size: 36px; line-height: .95; text-transform: uppercase; }
+  .t2 { justify-content: flex-end; text-align: right; }
+  .t1 img, .t2 img { width: 92px; height: 92px; object-fit: contain; }
+  .lost { }
+  .sc { font-family: "Anton", Impact, sans-serif; font-size: 120px; line-height: 1; padding: 0 26px; letter-spacing: 2px; }
+  .goals { position: absolute; z-index: 8; left: 56px; right: 56px; top: 1262px; display: flex; justify-content: space-between;
+           font-weight: 700; font-size: 24px; letter-spacing: 1px; opacity: .8; }
+  .foot { position: absolute; z-index: 8; left: 56px; right: 56px; bottom: 18px; display: flex; justify-content: space-between; align-items: baseline;
+          font-weight: 700; font-size: 18px; letter-spacing: 1px; }
+  .foot span { opacity: .55; }
+  .foot b { font-weight: 900; font-size: 26px; letter-spacing: 2px; }
+</style>
+</head>
+<body>
+  <div class="dots"></div>
+  <div class="head"><span class="comp">{{ t.label }}</span><span class="date">{{ date }}</span></div>
+
+  {% set parts = mvp.player.name.split(" ", 1) %}
+  <div class="name" id="name">
+    {% if parts|length > 1 %}<span class="first" data-fit="80">{{ parts[0] }}</span><span class="last" data-fit="140">{{ parts[1] }}</span>
+    {% else %}<span class="last" data-fit="140">{{ parts[0] }}</span>{% endif %}
+  </div>
+
+  {% if photo and photo.kind == "cutout" %}<img class="player" src="{{ photo.data_uri }}" alt="">
+  {% elif photo %}<img class="photo-full" src="{{ photo.data_uri }}" alt="">
+  {% elif mvp_logo %}<img class="crest-big" src="{{ mvp_logo }}" alt="">{% endif %}
+
+  <div class="sticker"><b>MAN OF THE MATCH</b><span>PITCH PULSE MVP</span></div>
+  <div class="club">{{ mvp_team.name }}</div>
+  <div class="why">
+    {% for r in big_reasons %}<div class="row"><span class="n">{{ r.n }}</span><span class="t">{{ r.t }}</span></div>{% endfor %}
+  </div>
+
+  <div class="strip">
+    <div class="t1 {{ 'lost' if match.away.winner else '' }}">{% if logos.home %}<img src="{{ logos.home }}" alt="">{% endif %}<span>{{ match.home.name }}</span></div>
+    <div class="sc">{{ match.home.score }}–{{ match.away.score }}</div>
+    <div class="t2 {{ 'lost' if match.home.winner else '' }}"><span>{{ match.away.name }}</span>{% if logos.away %}<img src="{{ logos.away }}" alt="">{% endif %}</div>
+  </div>
+  <div class="goals"><span>{{ home_scorers }}</span><span>{{ away_scorers }}</span></div>
+  <div class="foot"><span></span><b>{{ brand.handle }}</b></div>
+
+  <svg class="grain" width="1080" height="1350"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" stitchTiles="stitch"/></filter>
+    <rect width="100%" height="100%" filter="url(#g)"/></svg>
+<script>
+  window.fitText = () => {
+    document.querySelectorAll("[data-fit]").forEach(el => {
+      let size = parseFloat(getComputedStyle(el).fontSize);
+      const min = parseFloat(el.dataset.fit) || 40, max = {{ 600 if photo else 1000 }};
+      while (el.getBoundingClientRect().width > max && size > min) { size -= 6; el.style.fontSize = size + "px"; }
+    });
+  };
+</script>
+</body>
+</html>

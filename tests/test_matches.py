@@ -218,3 +218,69 @@ def test_story_publish_sequence():
     ig = Instagram("42", "EAAtoken", poll_interval=0)
     assert ig.post_story("https://x/story.jpg") == "s1"
     assert b"media_type=STORIES" in create.calls[0].request.content
+
+
+# ---- half time ---------------------------------------------------------------------------
+def test_half_time_score_and_top_player_use_first_half_only():
+    from akhbar.matches.post import first_half_goals, ht_score, top_of_half
+
+    m = parse_summary("eng.1", summary())  # goals at 10', 50', 80'; no line scores
+    assert [g.minute for g in first_half_goals(m)] == ["10'"]
+    assert ht_score(m) == (1, 0)
+    best = top_of_half(m)
+    assert best is not None and not any(r.startswith("Scored the winner") for r in best.reasons)
+
+
+def test_half_time_score_prefers_espn_line_scores():
+    from akhbar.matches.post import ht_score
+
+    data = summary()
+    for c, ht in zip(data["header"]["competitions"][0]["competitors"], ("0", "0")):
+        c["linescores"] = [{"displayValue": ht}]
+    data["header"]["competitions"][0]["status"] = {"type": {"name": "STATUS_HALFTIME"}, "period": 1}
+    m = parse_summary("eng.1", data)
+    assert ht_score(m) == (0, 0) and m.status == "STATUS_HALFTIME"
+
+
+def test_stats_layout_never_overlaps_the_footer():
+    from akhbar.matches.post import stats_layout
+
+    for scorer_rows in range(0, 5):
+        lay = stats_layout(scorer_rows, 8)
+        assert lay["rows_top"] >= lay["sticker"] + 150
+        assert lay["rows_top"] + lay["n"] * 86 <= 1282
+
+
+@respx.mock
+def test_half_time_matches_are_found_on_the_scoreboard():
+    from akhbar.matches import espn
+
+    events = [
+        {"id": "1", "status": {"type": {"name": "STATUS_HALFTIME", "state": "in"}, "period": 1, "displayClock": "45'"}},
+        {"id": "2", "status": {"type": {"name": "STATUS_SECOND_HALF", "state": "in"}, "period": 2, "displayClock": "52'"}},
+        {"id": "3", "status": {"type": {"name": "STATUS_SECOND_HALF", "state": "in"}, "period": 2, "displayClock": "75'"}},
+        {"id": "4", "status": {"type": {"name": "STATUS_FIRST_HALF", "state": "in"}, "period": 1, "displayClock": "30'"}},
+    ]
+    respx.get(url__regex=r".*/scoreboard.*").mock(return_value=httpx.Response(200, json={"events": events}))
+    ids = espn.halftime_event_ids(NOW, ["uefa.champions"], late_minutes=15)
+    assert ids == [("uefa.champions", "1"), ("uefa.champions", "2")]
+
+
+def test_half_time_posts_have_their_own_state_key():
+    state = empty_state()
+    apply_update(state, {"matches": [{"id": pipeline.ht_key("eng.1", "777"), "status": "posted"}]}, {"at": "x"})
+    done = pipeline.finished_keys(state)
+    assert "ht:eng.1:777" in done and pipeline.key("eng.1", "777") not in done
+
+
+@respx.mock
+def test_photo_needs_the_current_club_even_when_the_surname_matches():
+    from akhbar.matches import headshots
+
+    players = {"player": [{"strPlayer": "Álex Grimaldo", "strTeam": "Atlético Madrid",
+                           "strCutout": "https://img.example/g.png"}]}
+    respx.get(url__regex=r".*searchplayers.*").mock(return_value=httpx.Response(200, json=players))
+    respx.get("https://img.example/g.png").mock(
+        return_value=httpx.Response(200, content=b"x" * 3000, headers={"content-type": "image/png"}))
+    assert headshots.sportsdb("Alejandro Grimaldo", "Atlético Madrid") is not None
+    assert headshots.sportsdb("Alejandro Grimaldo", "Bayer Leverkusen") is None

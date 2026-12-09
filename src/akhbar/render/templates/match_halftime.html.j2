@@ -1,0 +1,94 @@
+{% import "_poster.html.j2" as ps %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+{{ ps.fonts() }}
+<style>
+  :root { --bg: {{ p.bg }}; --ink: {{ p.ink }}; --hot: {{ p.hot }}; --hot-ink: {{ p.hot_ink }}; --dots: {{ club }}; }
+{{ ps.css() }}
+  .dots.low { -webkit-mask-image: radial-gradient(800px 800px at 100% 80%, #000 0%, transparent 70%);
+              mask-image: radial-gradient(800px 800px at 100% 80%, #000 0%, transparent 70%); }
+  .strip { position: absolute; z-index: 8; left: 0; right: 0; top: 118px; height: 230px; background: var(--ink); color: var(--bg);
+           display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 44px; }
+  .t { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
+       font-weight: 900; font-size: 32px; line-height: .95; text-transform: uppercase; }
+  .t img { width: 112px; height: 112px; object-fit: contain; }
+  .init { width: 112px; height: 112px; border-radius: 50%; background: var(--bg); color: var(--ink); display: flex; align-items: center;
+          justify-content: center; font-family: "Anton", Impact, sans-serif; font-size: 40px; }
+  .sc { font-family: "Anton", Impact, sans-serif; font-size: 150px; line-height: 1; padding: 0 20px; letter-spacing: 2px; }
+
+  /* each team's scorers under its own badge */
+  .sheet { position: absolute; z-index: 8; left: 56px; right: 56px; top: 370px; display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+  .sheet .col { display: flex; flex-direction: column; gap: 10px; }
+  .sheet .col.r { align-items: flex-end; text-align: right; }
+  .gl { display: flex; align-items: center; gap: 14px; height: 56px; }
+  .col.r .gl { flex-direction: row-reverse; }
+  .av { width: 56px; height: 56px; border-radius: 50%; overflow: hidden; flex: none; border: 3px solid var(--hot);
+        background: color-mix(in srgb, var(--ink) 14%, transparent); }
+  .av img.ph { width: 100%; height: 100%; object-fit: cover; object-position: 50% 8%; }
+  .av img.cr { width: 70%; height: 70%; margin: 15%; object-fit: contain; }
+  .gl .w { font-family: "Anton", Impact, sans-serif; font-size: 32px; line-height: 1; text-transform: uppercase; white-space: nowrap; }
+  .gl .m { font-weight: 800; font-size: 24px; color: var(--hot); margin: 0 10px; }
+
+  /* the other half: top player of the first half */
+  .player { position: absolute; z-index: 4; right: -110px; bottom: 60px; height: {{ [1290 - low, 780]|min }}px; width: auto;
+            filter: drop-shadow(-16px 10px 0 rgba(0,0,0,.3)); }
+  .photo-full { position: absolute; z-index: 1; right: 0; bottom: 0; width: 520px; height: {{ 1350 - low }}px; object-fit: cover; object-position: 50% 15%;
+                -webkit-mask-image: linear-gradient(to left, #000 55%, transparent); mask-image: linear-gradient(to left, #000 55%, transparent); }
+  .crest-big { position: absolute; z-index: 1; right: -60px; bottom: 120px; width: 500px; height: 500px; object-fit: contain;
+               transform: rotate(-8deg); filter: drop-shadow(-14px 10px 0 rgba(0,0,0,.25)); }
+  .low { position: absolute; z-index: 6; left: 56px; top: {{ low }}px; width: 600px; display: flex; flex-direction: column; align-items: flex-start; }
+  .low .sticker { position: relative; left: -4px; margin-bottom: 26px; }
+  .low .sticker b { font-size: 70px; }
+  .low .lbl { font-weight: 900; font-size: 26px; letter-spacing: 4px; color: var(--hot); text-transform: uppercase; }
+  .nm { font-family: "Anton", Impact, sans-serif; text-transform: uppercase; line-height: .9; margin-top: 6px; }
+  .nm .first { display: block; font-size: 66px; color: transparent; -webkit-text-stroke: 2px var(--ink); white-space: nowrap; }
+  .nm .last { display: block; font-size: 104px; white-space: nowrap; }
+  .low .club { font-weight: 800; font-size: 24px; letter-spacing: 3px; text-transform: uppercase; opacity: .8; margin: 8px 0 10px; }
+  .why .row { display: flex; align-items: baseline; gap: 14px; }
+  .why .n { font-family: "Anton", Impact, sans-serif; font-size: 70px; line-height: 1; }
+  .why .t2 { font-weight: 800; font-size: 26px; letter-spacing: 2px; text-transform: uppercase; max-width: 380px; line-height: 1; }
+</style>
+</head>
+<body>
+  <div class="dots low"></div>
+  <div class="head"><span class="comp">{{ t.label }}</span><span class="date">{{ date }}</span></div>
+
+  <div class="strip">
+    <div class="t">{% if logos.home %}<img src="{{ logos.home }}" alt="">{% else %}<div class="init">{{ match.home.abbr }}</div>{% endif %}<span>{{ match.home.name }}</span></div>
+    <div class="sc">{{ score[0] }}–{{ score[1] }}</div>
+    <div class="t">{% if logos.away %}<img src="{{ logos.away }}" alt="">{% else %}<div class="init">{{ match.away.abbr }}</div>{% endif %}<span>{{ match.away.name }}</span></div>
+  </div>
+
+  <div class="sheet">
+    {% for side in ("home", "away") %}<div class="col {{ 'r' if side == 'away' else '' }}">
+      {% for g in scorers[side] %}<div class="gl">
+        <div class="av">{% if g.photo %}<img class="ph" src="{{ g.photo.data_uri }}" alt="">{% elif g.crest %}<img class="cr" src="{{ g.crest }}" alt="">{% endif %}</div>
+        <span class="w">{{ g.who }}</span><span class="m">{{ g.minutes }}</span>
+      </div>{% endfor %}
+    </div>{% endfor %}
+  </div>
+
+  {% if top %}
+  {% if photo and photo.kind == "cutout" %}<img class="player" src="{{ photo.data_uri }}" alt="">
+  {% elif photo %}<img class="photo-full" src="{{ photo.data_uri }}" alt="">
+  {% elif top_logo %}<img class="crest-big" src="{{ top_logo }}" alt="">{% endif %}
+  {% endif %}
+
+  <div class="low">
+    <div class="sticker"><b>HALF TIME</b></div>
+    {% if top %}
+    <div class="lbl">Top player · first half</div>
+    {% set parts = top.player.name.split(" ", 1) %}
+    <div class="nm">{% if parts|length > 1 %}<span class="first" data-fit="40" data-max="560">{{ parts[0] }}</span>{% endif %}<span class="last" data-fit="56" data-max="560">{{ parts[-1] }}</span></div>
+    <div class="club">{{ top_team.name }}</div>
+    <div class="why">{% for r in reasons %}<div class="row"><span class="n">{{ r.n }}</span><span class="t2">{{ r.t }}</span></div>{% endfor %}</div>
+    {% endif %}
+  </div>
+
+  <div class="foot"><span></span><b>{{ brand.handle }}</b></div>
+  {{ ps.grain() }}
+{{ ps.fit_script(560) }}
+</body>
+</html>

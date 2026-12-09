@@ -1,90 +1,73 @@
+{% import "_poster.html.j2" as ps %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@500;600;700;800;900&display=block" rel="stylesheet">
+{{ ps.fonts() }}
 <style>
-  :root { --bg: {{ t.bg }}; --buy: {{ t.buy }}; --buy-ink: {{ t.buy_ink }}; --sell: {{ t.sell }}; --sell-ink: {{ t.sell_ink }};
-          --comp-bg: {{ t.comp_bg }}; --comp-ink: {{ t.comp_ink }}; --text: #fff; --muted: #c3c8da; }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 1080px; height: 1350px; overflow: hidden; color: var(--text);
-               font-family: "Inter", "Segoe UI", "DejaVu Sans", Arial, sans-serif;
-               background: radial-gradient(800px 600px at 0% 30%, color-mix(in srgb, var(--sell) 14%, transparent), transparent 70%),
-                           radial-gradient(800px 600px at 100% 30%, color-mix(in srgb, var(--buy) 14%, transparent), transparent 70%), var(--bg); }
-  .top { position: absolute; top: 44px; left: 48px; right: 48px; display: flex; justify-content: space-between; align-items: center; }
-  .comp { background: var(--comp-bg); color: var(--comp-ink); font-weight: 900; font-size: 26px; letter-spacing: 2px;
-          text-transform: uppercase; padding: 10px 18px; border-radius: 6px; }
-  .count { background: rgba(0,0,0,.55); font-weight: 800; font-size: 24px; padding: 10px 16px; border-radius: 6px; }
-  .title { position: absolute; top: 120px; left: 48px; right: 48px; font-family: "Bebas Neue", Impact, sans-serif; font-size: 130px; line-height: .9; }
-  .title span { color: var(--buy); }
-  .pair { position: absolute; top: 270px; left: 48px; right: 48px; display: grid; grid-template-columns: 1fr 90px 1fr; align-items: center; }
-  .side { border-radius: 16px; overflow: hidden; background: rgba(255,255,255,.06); border: 3px solid rgba(255,255,255,.12); }
-  .side.sell { border-color: var(--sell); }
-  .side.buy { border-color: var(--buy); }
-  .pic { position: relative; height: 470px; overflow: hidden; }
-  .pic img.p { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
-  .pic img.p.cut { object-fit: contain; object-position: 50% 100%; }
-  .pic.glow { background: radial-gradient(360px 360px at 50% 60%, rgba(255,255,255,.16), transparent 70%); }
-  .pic .nophoto { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
-  .pic .nophoto .disc { width: 260px; height: 260px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 20px 60px rgba(0,0,0,.45); }
-  .pic .nophoto .disc img { width: 180px; height: 180px; object-fit: contain; }
-  .pic .tag { position: absolute; left: 14px; top: 14px; font-weight: 900; font-size: 30px; letter-spacing: 4px; padding: 4px 16px; transform: skewX(-8deg); }
-  .sell .tag { background: var(--sell); color: var(--sell-ink); }
-  .buy .tag { background: var(--buy); color: var(--buy-ink); }
-  .info { padding: 16px 18px 18px; }
-  .info .n { font-family: "Bebas Neue", Impact, sans-serif; font-size: 68px; line-height: .9; white-space: nowrap; overflow: hidden; }
-  .info .m { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 700; color: var(--muted); margin-top: 6px; }
-  .info .m img { width: 34px; height: 34px; object-fit: contain; background: #fff; border-radius: 50%; padding: 4px; }
-  .info .pp { margin-top: 10px; font-size: 22px; font-weight: 800; color: var(--muted); }
-  .info .pp b { font-family: "Bebas Neue", Impact, sans-serif; font-size: 46px; color: #fff; vertical-align: -4px; margin-right: 6px; }
-  .arrow { justify-self: center; width: 74px; height: 74px; border-radius: 50%; background: #fff; color: var(--bg);
-           display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 900; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
-  .gain { position: absolute; left: 48px; right: 48px; top: 1000px; display: flex; align-items: center; gap: 26px; }
-  .gain .big { font-family: "Bebas Neue", Impact, sans-serif; font-size: 170px; line-height: .85; color: var(--buy); }
-  .gain .lbl { font-weight: 900; font-size: 26px; letter-spacing: 2px; line-height: 1.25; color: var(--muted); }
-  .gain .lbl b { color: #fff; }
-  .take { position: absolute; left: 48px; right: 48px; top: 1170px; border-left: 8px solid var(--buy); padding: 4px 0 4px 22px;
-          font-size: 29px; font-weight: 700; line-height: 1.3; }
-  .foot { position: absolute; left: 48px; right: 48px; bottom: 22px; display: flex; justify-content: space-between;
-          font-size: 16px; color: color-mix(in srgb, var(--muted) 70%, var(--bg)); }
-  .foot b { color: #fff; font-size: 20px; }
+  :root { --bg: {{ p.bg }}; --ink: {{ p.ink }}; --hot: {{ p.hot }}; --hot-ink: {{ p.hot_ink }}; --dots: {{ p.hot }};
+          --buy: {{ p.buy }}; --buy-ink: {{ p.buy_ink }}; --sell: {{ p.sell }}; --sell-ink: {{ p.sell_ink }}; }
+{{ ps.css() }}
+  .title { position: absolute; z-index: 6; left: 44px; top: 112px; font-family: "Anton", Impact, sans-serif; font-size: 190px; line-height: .9; }
+  .title .o { color: transparent; -webkit-text-stroke: 3px var(--ink); margin-right: 22px; }
+  .pair { position: absolute; z-index: 4; left: 0; right: 0; top: 330px; height: 560px; display: grid; grid-template-columns: 1fr 1fr; }
+  .side { position: relative; overflow: hidden; }
+  .side .bg { position: absolute; inset: 0; background-image: radial-gradient(color-mix(in srgb, var(--c) 80%, transparent) 2.4px, transparent 2.8px);
+              background-size: 16px 16px; opacity: .45; -webkit-mask-image: radial-gradient(360px 360px at 50% 60%, #000, transparent 75%);
+              mask-image: radial-gradient(360px 360px at 50% 60%, #000, transparent 75%); }
+  .side img.cut { position: absolute; left: 50%; bottom: 0; height: 520px; transform: translateX(-50%); filter: drop-shadow(-12px 8px 0 rgba(0,0,0,.3)); }
+  .side img.full { position: absolute; inset: 20px; width: calc(100% - 40px); height: calc(100% - 40px); object-fit: cover; object-position: 50% 20%; }
+  .side img.crest { position: absolute; left: 50%; top: 50%; width: 300px; height: 300px; object-fit: contain; transform: translate(-50%, -50%) rotate(-6deg); }
+  .tag { position: absolute; z-index: 6; top: 300px; font-family: "Anton", Impact, sans-serif; font-size: 64px; line-height: 1;
+         padding: 8px 20px 4px; transform: rotate(-5deg); box-shadow: 6px 6px 0 rgba(0,0,0,.35); }
+  .tag.sell { left: 52px; background: var(--sell); color: var(--sell-ink); }
+  .tag.buy { left: 592px; background: var(--buy); color: var(--buy-ink); }
+  .arrow { position: absolute; z-index: 7; left: 490px; top: 560px; width: 100px; height: 100px; background: var(--ink); color: var(--bg);
+           display: flex; align-items: center; justify-content: center; font-size: 56px; font-weight: 900; transform: rotate(-5deg);
+           box-shadow: 6px 6px 0 rgba(0,0,0,.35); }
+  .names { position: absolute; z-index: 6; left: 56px; right: 56px; top: 900px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+  .names .n { font-family: "Anton", Impact, sans-serif; font-size: 66px; line-height: 1; text-transform: uppercase; white-space: nowrap; display: inline-block; }
+  .names .m { font-weight: 800; font-size: 24px; letter-spacing: 2px; text-transform: uppercase; opacity: .75; margin-top: 6px; }
+  .strip { position: absolute; z-index: 8; left: 0; right: 0; top: 1040px; height: 160px; background: var(--ink); color: var(--bg);
+           display: flex; align-items: center; gap: 26px; padding: 0 56px; }
+  .strip .big { font-family: "Anton", Impact, sans-serif; font-size: 130px; line-height: 1; }
+  .strip .lbl { font-weight: 900; font-size: 26px; letter-spacing: 2px; line-height: 1.2; text-transform: uppercase; }
+  .take { position: absolute; z-index: 6; left: 56px; right: 56px; top: 1216px; font-weight: 700; font-size: 29px; line-height: 1.2; }
+  .foot { bottom: 10px; }
 </style>
 </head>
 <body>
-  <div class="top"><div class="comp">FPL · GW{{ plan.gw }}</div><div class="count">{{ index }}/{{ total }}</div></div>
-  <div class="title">OUR <span>MOVE</span></div>
+  <div class="dots"></div>
+  <div class="head"><span class="comp">FPL · GW{{ plan.gw }}</span><span class="date">{{ index }}/{{ total }}</span></div>
+  <div class="title"><span class="o">OUR</span>MOVE</div>
+
   <div class="pair">
     {% for side, pl in (("sell", plan.move.sell), ("buy", plan.move.buy)) %}
-    <div class="side {{ side }}">
-      <div class="pic {{ 'glow' if photos[pl.id] and photos[pl.id].kind == 'cutout' else '' }}">
-        {% if photos[pl.id] %}<img class="p {{ 'cut' if photos[pl.id].kind == 'cutout' else '' }}" src="{{ photos[pl.id].data_uri }}" alt="">
-        {% else %}<div class="nophoto">{% if crests[pl.id] %}<div class="disc"><img src="{{ crests[pl.id] }}" alt=""></div>{% endif %}</div>{% endif %}
-        <div class="tag">{{ side|upper }}</div>
-      </div>
-      <div class="info">
-        <div class="n" data-fit="40">{{ pl.name }}</div>
-        <div class="m">{% if crests[pl.id] %}<img src="{{ crests[pl.id] }}" alt="">{% endif %}{{ pl.pos }} · £{{ "%.1f"|format(pl.price) }}m</div>
-        <div class="pp"><b>{{ "%.1f"|format(pl.projected) }}</b>PROJ. {{ plan.gw_range }}</div>
-      </div>
+    <div class="side" style="--c: {{ colors[pl.id] }}"><div class="bg"></div>
+      {% set ph = photos[pl.id] %}
+      {% if ph and ph.kind == "cutout" %}<img class="cut" src="{{ ph.data_uri }}" alt="">
+      {% elif ph %}<img class="full" src="{{ ph.data_uri }}" alt="">
+      {% elif crests[pl.id] %}<img class="crest" src="{{ crests[pl.id] }}" alt="">{% endif %}
     </div>
-    {% if loop.first %}<div class="arrow">➜</div>{% endif %}
     {% endfor %}
   </div>
-  <div class="gain"><div class="big">+{{ "%.1f"|format(plan.move.gain) }}</div>
-    <div class="lbl"><b>PROJECTED POINTS</b><br>GAINED OVER {{ plan.gw_range }}<br>
-      {% if plan.move.cost > 0 %}COSTS £{{ "%.1f"|format(plan.move.cost) }}M MORE{% elif plan.move.cost < 0 %}SAVES £{{ "%.1f"|format(-plan.move.cost) }}M{% else %}SAME PRICE{% endif %}</div></div>
+  <div class="tag sell">SELL</div><div class="tag buy">BUY</div>
+  <div class="arrow">➜</div>
+
+  <div class="names">
+    {% for pl in (plan.move.sell, plan.move.buy) %}
+    <div><span class="n" data-fit="34" data-max="460">{{ pl.name }}</span>
+      <div class="m">{{ pl.pos }} · £{{ "%.1f"|format(pl.price) }}m · {{ "%.1f"|format(pl.projected) }} proj</div></div>
+    {% endfor %}
+  </div>
+
+  <div class="strip"><div class="big">+{{ "%.1f"|format(plan.move.gain) }}</div>
+    <div class="lbl">projected points gained<br>over {{ plan.gw_range }} ·
+      {% if plan.move.cost > 0 %}costs £{{ "%.1f"|format(plan.move.cost) }}m more{% elif plan.move.cost < 0 %}saves £{{ "%.1f"|format(-plan.move.cost) }}m{% else %}same price{% endif %}</div></div>
   <div class="take">{{ plan.move.take }}</div>
-  <div class="foot"><span>{{ credits }}</span><b>{{ brand.handle }}</b></div>
-<script>
-  window.fitText = () => {
-    document.querySelectorAll("[data-fit]").forEach(el => {
-      let size = parseFloat(getComputedStyle(el).fontSize);
-      const min = parseFloat(el.dataset.fit) || 40;
-      while (el.scrollWidth > el.clientWidth + 1 && size > min) { size -= 4; el.style.fontSize = size + "px"; }
-    });
-  };
-</script>
+
+  <div class="foot"><span></span><b>{{ brand.handle }}</b></div>
+  {{ ps.grain() }}
+{{ ps.fit_script(1000) }}
 </body>
 </html>
