@@ -62,6 +62,12 @@
       "status": "posted",
       "title": "Slovan Bratislava 0-3 Shakhtar Donetsk",
       "at": "2026-12-09T20:57:27.641820+00:00"
+    },
+    {
+      "id": "esp.1:401882849",
+      "status": "posted",
+      "title": "Rayo Vallecano 0-5 Athletic Club",
+      "at": "2026-12-09T21:48:59.968429+00:00"
     }
   ],
   "fixtures": [
@@ -141,6 +147,12 @@
       "slot": "La Liga",
       "media_id": "18123490531960076",
       "at": "2026-12-09T21:32:10.671219+00:00",
+      "summary": "Rayo Vallecano 0-5 Athletic Club | MVP Álex Berenguer"
+    },
+    {
+      "slot": "La Liga",
+      "media_id": "18118072145331230",
+      "at": "2026-12-09T21:48:59.968429+00:00",
       "summary": "Rayo Vallecano 0-5 Athletic Club | MVP Álex Berenguer"
     }
   ]
