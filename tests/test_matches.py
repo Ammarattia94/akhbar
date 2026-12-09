@@ -284,3 +284,34 @@ def test_photo_needs_the_current_club_even_when_the_surname_matches():
         return_value=httpx.Response(200, content=b"x" * 3000, headers={"content-type": "image/png"}))
     assert headshots.sportsdb("Alejandro Grimaldo", "Atlético Madrid") is not None
     assert headshots.sportsdb("Alejandro Grimaldo", "Bayer Leverkusen") is None
+
+
+# ---- today's matches --------------------------------------------------------------------
+def test_todays_matches_post_once_a_day_after_nine_cairo_time():
+    from akhbar.matches import fixtures
+
+    cfg = {"display": {"timezone": "Africa/Cairo", "label": "Cairo time"}, "fixtures": {"post_after_local": "09:00"}}
+    state = empty_state()
+    assert not fixtures.due(cfg, state, datetime(2026, 12, 13, 6, 30, tzinfo=timezone.utc))  # 08:30 Cairo
+    assert fixtures.due(cfg, state, datetime(2026, 12, 13, 7, 5, tzinfo=timezone.utc))      # 09:05 Cairo
+    state["fixtures"].append({"date": "2026-12-13"})
+    assert not fixtures.due(cfg, state, datetime(2026, 12, 13, 20, 0, tzinfo=timezone.utc))
+    # 22:30 UTC is already the 14th in Cairo, but only 00:30 there: too early
+    assert not fixtures.due(cfg, state, datetime(2026, 12, 13, 22, 30, tzinfo=timezone.utc))
+
+
+@respx.mock
+def test_fixtures_are_the_days_games_in_cairo_time():
+    from zoneinfo import ZoneInfo
+
+    from akhbar.matches import espn
+
+    def ev(eid, date, status="STATUS_SCHEDULED"):
+        team = lambda i, side: {"homeAway": side, "team": {"id": i, "displayName": f"Team {i}", "abbreviation": f"T{i}"}}
+        return {"id": eid, "date": date, "status": {"type": {"name": status}},
+                "competitions": [{"competitors": [team("1", "home"), team("2", "away")]}]}
+
+    events = [ev("a", "2026-12-13T20:00Z"), ev("b", "2026-12-13T22:30Z"), ev("c", "2026-12-13T14:00Z", "STATUS_POSTPONED")]
+    respx.get(url__regex=r".*/scoreboard.*").mock(return_value=httpx.Response(200, json={"events": events}))
+    games = espn.fixtures_on(datetime(2026, 12, 13).date(), ZoneInfo("Africa/Cairo"), ["eng.1"])
+    assert [g.id for g in games] == ["a"]  # b is 00:30 on the 14th in Cairo; c is postponed

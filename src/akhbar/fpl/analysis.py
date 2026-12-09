@@ -12,6 +12,8 @@ The model is deliberately simple and explainable:
 """
 from __future__ import annotations
 
+from ..timefmt import local_time
+
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
@@ -245,7 +247,7 @@ def build_slides(analysis: Analysis, theme: str, fpl_cfg: dict) -> dict:
     gw = analysis.gw
     gw_range = f"GW{analysis.horizon[0]}–{analysis.horizon[-1]}" if len(analysis.horizon) > 1 else f"GW{gw}"
     proj_label = f"Proj. pts ({len(analysis.horizon)} GW)"
-    deadline = analysis.deadline.strftime("%a %d %b, %H:%M UTC")
+    deadline = local_time(analysis.deadline, fpl_cfg)
 
     def players_slide(title, subtitle, rows):
         return {"type": "players", "title": title, "subtitle": subtitle, "rows": rows}

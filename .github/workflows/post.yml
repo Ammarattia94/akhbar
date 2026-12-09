@@ -2,16 +2,17 @@ name: Post to Instagram
 
 on:
   schedule:
-    # Every 5 minutes from 12:00 to 01:59 UTC. Each run first does a quick check and only
-    # builds when a match has finished (or the daily FPL post is due, after 17:00 UTC).
-    - cron: "*/5 12-23 * * *"
+    # Every 5 minutes from 07:00 to 01:59 UTC. Each run first does a quick check and only builds
+    # when something is due: a half-time or full-time match post, today's matches (07:00 UTC)
+    # or the daily FPL post (17:00 UTC).
+    - cron: "*/5 7-23 * * *"
     - cron: "*/5 0-1 * * *"
   workflow_dispatch:
     inputs:
       slot:
         description: "What to post"
         type: choice
-        options: [auto, matches, fpl, news]
+        options: [auto, matches, fpl, fixtures, news]
         default: auto
       dry_run:
         description: "Dry run: build the images but do not post (download them from the run's artifacts)"

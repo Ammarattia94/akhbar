@@ -137,6 +137,10 @@ def cmd_build(args) -> int:
 
     if args.slot == "news":
         result = build_news(cfg, state, now, site, run_id)
+    elif args.slot == "fixtures":
+        from .matches.fixtures import build as build_fixtures
+
+        result = build_fixtures(cfg, state, now, site, run_id)
     elif args.slot == "fpl":
         result = build_fpl(cfg, state, now, site, run_id, args.force)
     else:
@@ -146,7 +150,7 @@ def cmd_build(args) -> int:
 
     posts = result if isinstance(result, list) else [result]
     for post in posts:
-        post.setdefault("label", {"news": "News", "fpl": "FPL"}.get(args.slot, args.slot))
+        post.setdefault("label", {"news": "News", "fpl": "FPL", "fixtures": "Today's matches"}.get(args.slot, args.slot))
         if not post["used_ai"]:
             log.warning("%s: caption written from template (Claude unavailable)", post["summary"])
     _write_manifest(out, {"skip": False, "slot": args.slot, "created_at": now.isoformat(), "posts": posts})
@@ -248,15 +252,28 @@ def cmd_check(args) -> int:
     now = _now(args.now)
     slot = args.slot
     if slot == "auto":
+        # half time first (only worth posting during the break), then the daily posts, then full time
         from .fpl.api import fpl_due
+        from .matches import fixtures
+        from .matches.pipeline import pending, pending_halftime
 
-        try:
-            due = fpl_due(cfg, state, now)
-        except httpx.HTTPError as exc:  # FPL down: check again in 5 minutes
-            log.warning("FPL check failed: %s", exc)
-            due = False
-        slot = "fpl" if due else "matches"
-    if slot == "matches":
+        ht = pending_halftime(state, cfg, now)
+        if ht:
+            slot = "matches"
+        elif fixtures.due(cfg, state, now) and fixtures.todays(cfg, now):
+            slot = "fixtures"
+        else:
+            try:
+                due = fpl_due(cfg, state, now)
+            except httpx.HTTPError as exc:  # FPL down: check again in 5 minutes
+                log.warning("FPL check failed: %s", exc)
+                due = False
+            slot = "fpl" if due else "matches"
+        if slot == "matches":
+            waiting = ht or pending(state, cfg, now)
+            log.info("%d match post(s) ready", len(waiting))
+        run = slot != "matches" or bool(waiting)
+    elif slot == "matches":
         from .matches.pipeline import pending, pending_halftime
 
         ht = pending_halftime(state, cfg, now)
@@ -282,7 +299,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
 
     b = sub.add_parser("build", help="make the images and caption for one post")
-    b.add_argument("--slot", choices=["matches", "fpl", "news"], required=True)
+    b.add_argument("--slot", choices=["matches", "fpl", "fixtures", "news"], required=True)
     b.add_argument("--out", default=str(ROOT / "out"))
     b.add_argument("--site", default=str(ROOT / "site"))
     b.add_argument("--run-id", default="")
@@ -297,7 +314,7 @@ def main(argv: list[str] | None = None) -> int:
     pub.set_defaults(func=cmd_publish)
 
     ck = sub.add_parser("check", help="is a post due? (used by the 5-minute schedule)")
-    ck.add_argument("--slot", choices=["auto", "matches", "fpl", "news"], default="auto")
+    ck.add_argument("--slot", choices=["auto", "matches", "fpl", "fixtures", "news"], default="auto")
     ck.add_argument("--now", default=None)
     ck.set_defaults(func=cmd_check)
 

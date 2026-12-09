@@ -12,6 +12,10 @@ brand:
     text: "#f4f6fb"
     muted: "#8b93ad"
 
+display:
+  timezone: "Africa/Cairo"      # kick-off times and FPL deadlines on posts are shown in this time zone
+  label: "Cairo time"
+
 instagram:
   stories: true                 # also share every post to the Story
 
@@ -82,6 +86,10 @@ matches:
   halftime: true                # also post each match at half time
   halftime_max_per_run: 4
   halftime_late_minutes: 15     # still post up to 15 min into the second half (half-time score)
+
+fixtures:
+  enabled: true
+  post_after_local: "09:00"     # daily "today's matches" post, Cairo time
 
 fpl:
   post_after_utc: "17:00"       # daily FPL buy & sell post goes out at the first check after this time

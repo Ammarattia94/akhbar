@@ -1,0 +1,48 @@
+{% import "_poster.html.j2" as ps %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+{{ ps.fonts() }}
+<style>
+  :root { --bg: {{ p.bg }}; --ink: {{ p.ink }}; --hot: {{ p.hot }}; --hot-ink: {{ p.hot_ink }}; --dots: {{ p.hot }}; }
+{{ ps.css() }}
+  .title { position: absolute; z-index: 6; left: 44px; top: 118px; font-family: "Anton", Impact, sans-serif; text-transform: uppercase; line-height: .86; }
+  .title .first { display: block; font-size: 140px; color: transparent; -webkit-text-stroke: 3px var(--ink); }
+  .title .last { display: block; font-size: 190px; }
+  .sticker { right: 56px; top: 210px; transform: rotate(4deg); text-align: center; }
+  .sticker b { font-size: 92px; }
+  .sticker span { font-size: 22px; }
+  .list { position: absolute; z-index: 6; left: 44px; right: 44px; top: 470px; }
+  .fx { display: grid; grid-template-columns: 72px 1fr 170px 1fr 72px; align-items: center; gap: 16px; height: 104px;
+        border-top: 2px solid color-mix(in srgb, var(--ink) 18%, transparent); }
+  .fx:last-child { border-bottom: 2px solid color-mix(in srgb, var(--ink) 18%, transparent); }
+  .fx img { width: 72px; height: 72px; object-fit: contain; background: #fff; border-radius: 50%; padding: 9px; }
+  .fx .init { width: 64px; height: 64px; border-radius: 50%; background: var(--ink); color: var(--bg); display: flex; align-items: center;
+              justify-content: center; font-family: "Anton", Impact, sans-serif; font-size: 24px; }
+  .fx .n { font-weight: 900; font-size: 34px; line-height: .95; text-transform: uppercase; }
+  .fx .n.h { text-align: right; }
+  .fx .k { background: var(--hot); color: var(--hot-ink); text-align: center; font-family: "Anton", Impact, sans-serif; font-size: 50px;
+           line-height: 1; padding: 10px 0 6px; transform: skewX(-6deg); }
+</style>
+</head>
+<body>
+  <div class="dots"></div>
+  <div class="head"><span class="comp">{{ label }}</span><span class="date">{{ date }}</span></div>
+  <div class="title"><span class="first">Today's</span><span class="last">Matches</span></div>
+  <div class="sticker"><b>{{ count }}</b><span>{{ 'GAME' if count == 1 else 'GAMES' }} · {{ tz_label }}</span></div>
+  <div class="list">
+    {% for f in rows %}
+    <div class="fx">
+      {% if f.home_logo %}<img src="{{ f.home_logo }}" alt="">{% else %}<div class="init">{{ f.home.abbr }}</div>{% endif %}
+      <div class="n h">{{ f.home.name }}</div>
+      <div class="k">{{ f.time }}</div>
+      <div class="n">{{ f.away.name }}</div>
+      {% if f.away_logo %}<img src="{{ f.away_logo }}" alt="">{% else %}<div class="init">{{ f.away.abbr }}</div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <div class="foot">{% if more %}<span class="sw">SWIPE →</span>{% else %}<span></span>{% endif %}<b>{{ brand.handle }}</b></div>
+  {{ ps.grain() }}
+</body>
+</html>

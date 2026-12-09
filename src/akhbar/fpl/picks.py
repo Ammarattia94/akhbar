@@ -6,6 +6,8 @@ numbers that made the call.
 """
 from __future__ import annotations
 
+from ..timefmt import local_time
+
 from dataclasses import dataclass, field
 
 from .analysis import Analysis, Player
@@ -132,7 +134,7 @@ def plan(a: Analysis, theme: str, fpl_cfg: dict, exclude: set[int] | None = None
     exclude = exclude or set()
     mm = int(fpl_cfg.get("min_minutes", 270))
     gw_range = f"GW{a.horizon[0]}–{a.horizon[-1]}" if len(a.horizon) > 1 else f"GW{a.gw}"
-    deadline = a.deadline.strftime("%a %d %b, %H:%M UTC")
+    deadline = local_time(a.deadline, fpl_cfg)
     sell_pairs = a.sell(mm, n=n_sell + 6)
 
     if theme == "differentials":
