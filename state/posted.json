@@ -24,8 +24,21 @@
       "date": "2026-12-09",
       "gw": 15,
       "theme": "fixtures"
+    },
+    {
+      "date": "2026-12-09",
+      "gw": 15,
+      "theme": "fixtures",
+      "players": [
+        346,
+        366,
+        87,
+        112,
+        496
+      ]
     }
   ],
+  "matches": [],
   "posts": [
     {
       "slot": "news",
@@ -50,6 +63,12 @@
       "media_id": "17946372849384398",
       "at": "2026-12-09T19:13:08.994786+00:00",
       "summary": "Fixture Ticker GW15–18"
+    },
+    {
+      "slot": "FPL",
+      "media_id": "18045067670698683",
+      "at": "2026-12-09T19:58:24.333020+00:00",
+      "summary": "FIXTURE SWING GW15–18"
     }
   ]
 }
