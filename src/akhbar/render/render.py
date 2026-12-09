@@ -18,7 +18,7 @@ def html(template: str, **ctx) -> str:
     return _env.get_template(template).render(**ctx)
 
 
-def render_pages(pages: list[str], out_dir: Path, prefix: str) -> list[Path]:
+def render_pages(pages: list[str], out_dir: Path, prefix: str, size: tuple[int, int] = (WIDTH, HEIGHT)) -> list[Path]:
     """Screenshot each HTML page into out_dir/<prefix>-<n>.jpg."""
     from playwright.sync_api import sync_playwright
 
@@ -28,7 +28,7 @@ def render_pages(pages: list[str], out_dir: Path, prefix: str) -> list[Path]:
         # AKHBAR_BROWSER_CHANNEL=msedge / chrome uses an installed browser instead of Playwright's
         channel = os.environ.get("AKHBAR_BROWSER_CHANNEL") or None
         browser = pw.chromium.launch(channel=channel)
-        page = browser.new_page(viewport={"width": WIDTH, "height": HEIGHT}, device_scale_factor=1)
+        page = browser.new_page(viewport={"width": size[0], "height": size[1]}, device_scale_factor=1)
         for n, doc in enumerate(pages, start=1):
             try:
                 page.set_content(doc, wait_until="networkidle", timeout=20_000)

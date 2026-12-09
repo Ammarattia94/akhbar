@@ -1,8 +1,9 @@
 """Command line.
 
-  python -m akhbar build --slot news|fpl     make images + caption, write out/manifest.json
-  python -m akhbar publish --base-url URL     post what build made, then update state/posted.json
-  python -m akhbar check-token                confirm the Instagram token works
+  python -m akhbar check --slot auto            is anything due? (light: no browser, no Claude)
+  python -m akhbar build --slot matches|fpl|news  make images + captions, write out/manifest.json
+  python -m akhbar publish --base-url URL        post what build made, then update state/posted.json
+  python -m akhbar check-token                   confirm the Instagram token works
 """
 from __future__ import annotations
 
@@ -40,8 +41,9 @@ def _gh_output(**values) -> None:
 def _write_manifest(out: Path, manifest: dict) -> None:
     out.mkdir(parents=True, exist_ok=True)
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
-    if manifest.get("caption"):
-        (out / "caption.txt").write_text(manifest["caption"], encoding="utf-8")
+    captions = [p["caption"] for p in manifest.get("posts", []) if p.get("caption")]
+    if captions:
+        (out / "captions.txt").write_text("\n\n----------\n\n".join(captions), encoding="utf-8")
     _gh_output(skip="true" if manifest.get("skip") else "false")
 
 
@@ -85,41 +87,36 @@ def build_news(cfg: dict, state: dict, now: datetime, site_dir: Path, run_id: st
 
 
 def build_fpl(cfg: dict, state: dict, now: datetime, site_dir: Path, run_id: str, force: bool) -> dict | str:
-    from .fpl.analysis import analyse, build_slides, choose_theme
-    from .fpl.api import fetch_data
-    from .render.render import html, render_pages
-    from .writer import finish_caption, write_fpl
+    from .fpl.post import build
 
-    today = now.date().isoformat()
-    if not force and any(e.get("date") == today for e in state["fpl"]):
-        return "FPL post already made today"
+    return build(cfg, state, now, site_dir, run_id, force)
 
-    bootstrap, fixtures = fetch_data()
-    analysis = analyse(bootstrap, fixtures, int(cfg["fpl"].get("horizon_gws", 4)), now)
-    if analysis is None:
-        return "no upcoming gameweek"
-    theme = choose_theme(analysis, cfg["fpl"], now)
-    slides = build_slides(analysis, theme, cfg["fpl"])
-    log.info("FPL GW%s theme=%s", analysis.gw, theme)
 
-    common = {"c": cfg["brand"]["colors"], "brand": cfg["brand"], "gw_range": slides["gw_range"]}
-    total = len(slides["slides"]) + 1
-    pages = [html("fpl_cover.html.j2", cover=slides["cover"], slides=slides["slides"], **common)]
-    for i, s in enumerate(slides["slides"], start=2):
-        tpl = "fpl_players.html.j2" if s["type"] == "players" else "fpl_fixtures.html.j2"
-        pages.append(html(tpl, slide=s, index=i, total=total, **common))
-    images = render_pages(pages, site_dir / run_id, "fpl")
+def build_matches(cfg: dict, state: dict, now: datetime, site_dir: Path, run_id: str) -> list[dict] | str:
+    from .matches import pipeline
+    from .matches.fpl_mvp import NotReady
 
-    body, used_ai = write_fpl(slides, cfg)
-    caption = finish_caption(body, cfg["hashtags"]["fpl"])
-    return {
-        "kind": "carousel",
-        "images": [f"{run_id}/{p.name}" for p in images],
-        "caption": caption,
-        "used_ai": used_ai,
-        "state_update": {"fpl": [{"date": today, "gw": analysis.gw, "theme": theme}]},
-        "summary": slides["cover"]["title"],
-    }
+    matches = pipeline.pending(state, cfg, now)
+    if not matches:
+        return "no finished matches waiting"
+    limit = int(cfg.get("matches", {}).get("max_per_run", 2))
+    posts, failed = [], False
+    for m in matches[:limit]:
+        k = pipeline.key(m.league, m.id)
+        try:
+            posts.append(pipeline.build_post(m, cfg, site_dir, run_id))
+        except NotReady:
+            log.info("%s: FPL not confirmed yet", k)
+        except Exception as exc:  # one broken match must not block the others
+            log.exception("building %s failed", k)
+            pipeline.record_failure(state, k, f"build: {exc}", now.isoformat())
+            failed = True
+    if failed:
+        save_state(state)  # remembered, so a broken match is not rebuilt every 5 minutes
+        _gh_output(state_changed="true")
+    if not posts:
+        return "no match post could be built"
+    return posts
 
 
 def cmd_build(args) -> int:
@@ -131,16 +128,20 @@ def cmd_build(args) -> int:
 
     if args.slot == "news":
         result = build_news(cfg, state, now, site, run_id)
-    else:
+    elif args.slot == "fpl":
         result = build_fpl(cfg, state, now, site, run_id, args.force)
+    else:
+        result = build_matches(cfg, state, now, site, run_id)
     if isinstance(result, str):
         return _skip(out, args.slot, result)
 
-    manifest = {"skip": False, "slot": args.slot, "created_at": now.isoformat(), **result}
-    _write_manifest(out, manifest)
-    if not result["used_ai"]:
-        log.warning("caption written from template (Claude unavailable)")
-    log.info("built %s: %d image(s) in %s", args.slot, len(result["images"]), site / run_id)
+    posts = result if isinstance(result, list) else [result]
+    for post in posts:
+        post.setdefault("label", {"news": "News", "fpl": "FPL"}.get(args.slot, args.slot))
+        if not post["used_ai"]:
+            log.warning("%s: caption written from template (Claude unavailable)", post["summary"])
+    _write_manifest(out, {"skip": False, "slot": args.slot, "created_at": now.isoformat(), "posts": posts})
+    log.info("built %s: %d post(s) in %s", args.slot, len(posts), site / run_id)
     return 0
 
 
@@ -172,30 +173,90 @@ def _instagram():
         raise SystemExit(f"missing environment variable {exc}") from None
 
 
+def _publish_one(ig, post: dict, base: str, site: Path, stories: bool) -> str:
+    urls = [base + rel for rel in post["images"]]
+    story_url = base + post["story"] if stories and post.get("story") else ""
+    _wait_for_urls(urls + ([story_url] if story_url else []))
+    if post["kind"] == "carousel":
+        media_id = ig.post_carousel(urls, post["caption"])
+    else:
+        media_id = ig.post_image(urls[0], post["caption"])
+
+    state = load_state()
+    apply_update(state, post.get("state_update", {}), {
+        "slot": post.get("label", ""), "media_id": media_id,
+        "at": datetime.now(timezone.utc).isoformat(), "summary": post.get("summary", ""),
+    })
+    save_state(state)
+    log.info("posted %s -> %s", post.get("summary", ""), media_id)
+
+    if story_url:
+        try:
+            ig.post_story(story_url)
+            log.info("story posted")
+        except Exception as exc:  # the post is out; a failed story must not fail the run
+            log.warning("story failed: %s", exc)
+    try:
+        from .notify import send_post
+
+        if send_post([site / rel for rel in post["images"]], post.get("label", ""), post["caption"],
+                     ig.permalink(media_id)):
+            log.info("telegram message sent")
+    except Exception as exc:  # a failed notification must never fail the post
+        log.warning("telegram notification error: %s", exc)
+    return media_id
+
+
 def cmd_publish(args) -> int:
+    from .matches.pipeline import record_failure
+
     manifest = json.loads(Path(args.manifest).read_text(encoding="utf-8"))
     if manifest.get("skip"):
         log.info("nothing to publish: %s", manifest.get("reason"))
         return 0
+    posts = manifest.get("posts") or [manifest]  # older single-post manifests
     base = args.base_url.rstrip("/") + "/"
-    urls = [base + rel for rel in manifest["images"]]
-    _wait_for_urls(urls)
-
+    stories = bool(load_config().get("instagram", {}).get("stories", True))
     ig = _instagram()
-    if manifest["kind"] == "carousel":
-        media_id = ig.post_carousel(urls, manifest["caption"])
-    else:
-        media_id = ig.post_image(urls[0], manifest["caption"])
+    failures = 0
+    for post in posts:
+        try:
+            _publish_one(ig, post, base, Path(args.site), stories)
+        except Exception as exc:
+            failures += 1
+            log.error("posting %s failed: %s", post.get("summary", ""), exc)
+            state = load_state()
+            for entry in post.get("state_update", {}).get("matches", []):
+                record_failure(state, entry["id"], f"publish: {exc}", datetime.now(timezone.utc).isoformat())
+            save_state(state)
+    return 1 if failures else 0
 
+
+def cmd_check(args) -> int:
+    """Light check run every few minutes: says whether a post is due and which kind."""
+    cfg = load_config()
     state = load_state()
-    apply_update(state, manifest.get("state_update", {}), {
-        "slot": manifest["slot"],
-        "media_id": media_id,
-        "at": datetime.now(timezone.utc).isoformat(),
-        "summary": manifest.get("summary", ""),
-    })
-    save_state(state)
-    log.info("posted %s -> %s", manifest["slot"], media_id)
+    now = _now(args.now)
+    slot = args.slot
+    if slot == "auto":
+        from .fpl.api import fpl_due
+
+        try:
+            due = fpl_due(cfg, state, now)
+        except httpx.HTTPError as exc:  # FPL down: check again in 5 minutes
+            log.warning("FPL check failed: %s", exc)
+            due = False
+        slot = "fpl" if due else "matches"
+    if slot == "matches":
+        from .matches.pipeline import pending
+
+        waiting = pending(state, cfg, now)
+        log.info("%d match(es) ready to post", len(waiting))
+        run = bool(waiting)
+    else:
+        run = True
+    _gh_output(slot=slot, run="true" if run else "false")
+    log.info("slot=%s run=%s", slot, run)
     return 0
 
 
@@ -211,7 +272,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
 
     b = sub.add_parser("build", help="make the images and caption for one post")
-    b.add_argument("--slot", choices=["news", "fpl"], required=True)
+    b.add_argument("--slot", choices=["matches", "fpl", "news"], required=True)
     b.add_argument("--out", default=str(ROOT / "out"))
     b.add_argument("--site", default=str(ROOT / "site"))
     b.add_argument("--run-id", default="")
@@ -222,7 +283,13 @@ def main(argv: list[str] | None = None) -> int:
     pub = sub.add_parser("publish", help="post the built manifest to Instagram")
     pub.add_argument("--manifest", default=str(ROOT / "out" / "manifest.json"))
     pub.add_argument("--base-url", required=True, help="public URL that serves the site/ folder")
+    pub.add_argument("--site", default=str(ROOT / "site"), help="local copy of the site/ folder (for Telegram)")
     pub.set_defaults(func=cmd_publish)
+
+    ck = sub.add_parser("check", help="is a post due? (used by the 5-minute schedule)")
+    ck.add_argument("--slot", choices=["auto", "matches", "fpl", "news"], default="auto")
+    ck.add_argument("--now", default=None)
+    ck.set_defaults(func=cmd_check)
 
     c = sub.add_parser("check-token", help="check the Instagram token")
     c.set_defaults(func=cmd_check_token)

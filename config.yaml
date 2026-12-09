@@ -1,9 +1,9 @@
 # AKHBAR configuration. Edit freely; no code changes needed.
 
 brand:
-  name: "AKHBAR"
-  handle: "@akhbar_fpl"          # shown on every image; change to your Instagram handle
-  tagline: "Premier League news & FPL"
+  name: "Pitch Pulse"
+  handle: "@pitchpulse"          # shown on every image; change to your Instagram handle
+  tagline: "Match MVPs, stats & FPL calls"
   colors:
     bg: "#0b1020"
     panel: "#141b33"
@@ -12,8 +12,15 @@ brand:
     text: "#f4f6fb"
     muted: "#8b93ad"
 
+instagram:
+  stories: true                 # also share every post to the Story
+
 # Instagram caption bits added to every post
 hashtags:
+  matches:
+    eng.1: ["#PremierLeague", "#EPL", "#Football", "#MatchReport", "#MVP"]
+    esp.1: ["#LaLiga", "#Football", "#MatchReport", "#MVP"]
+    uefa.champions: ["#ChampionsLeague", "#UCL", "#Football", "#MatchReport", "#MVP"]
   news: ["#PremierLeague", "#EPL", "#Football", "#PLNews"]
   fpl: ["#FPL", "#FantasyPremierLeague", "#FPLCommunity", "#FPLTips", "#PremierLeague"]
 
@@ -67,7 +74,14 @@ news:
   # Skip stories whose title contains any of these (live blogs, quizzes, podcasts, betting)
   blocklist: ["live:", "quiz", "podcast", "as it happened", "betting", "odds", "predictions", "gossip", "watch:", "video:"]
 
+matches:
+  leagues: ["eng.1", "esp.1", "uefa.champions"]
+  max_per_run: 2                # posts per 5-minute run, so a busy night is spread out
+  min_minutes_after_kickoff: 125  # wait ~10 min after full time for the stats to settle
+  max_age_hours: 14             # ignore matches older than this
+
 fpl:
+  post_after_utc: "17:00"       # daily FPL buy & sell post goes out at the first check after this time
   horizon_gws: 4                  # how many upcoming gameweeks to analyse
   deadline_window_hours: 48       # inside this window before a deadline -> "Transfer Targets" post
   differential_max_ownership: 10.0

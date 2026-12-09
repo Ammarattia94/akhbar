@@ -2,18 +2,17 @@ name: Post to Instagram
 
 on:
   schedule:
-    # Times are UTC (= UK time in winter, UK time minus 1h in summer)
-    - cron: "30 7 * * *"    # news
-    - cron: "30 12 * * *"   # news
-    - cron: "30 17 * * *"   # news
-    - cron: "0 19 * * *"    # FPL
+    # Every 5 minutes from 12:00 to 01:59 UTC. Each run first does a quick check and only
+    # builds when a match has finished (or the daily FPL post is due, after 17:00 UTC).
+    - cron: "*/5 12-23 * * *"
+    - cron: "*/5 0-1 * * *"
   workflow_dispatch:
     inputs:
       slot:
         description: "What to post"
         type: choice
-        options: [news, fpl]
-        default: news
+        options: [auto, matches, fpl, news]
+        default: auto
       dry_run:
         description: "Dry run: build the images but do not post (download them from the run's artifacts)"
         type: boolean
@@ -33,29 +32,54 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
     outputs:
-      skip: ${{ steps.build.outputs.skip }}
+      slot: ${{ steps.check.outputs.slot }}
+      run: ${{ steps.check.outputs.run }}
     steps:
+      # the branch tip, not the commit that queued this run: it holds the latest posted.json
       - uses: actions/checkout@v4
-
-      - name: Pick slot
-        id: slot
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "slot=${{ inputs.slot }}" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event.schedule }}" = "0 19 * * *" ]; then
-            echo "slot=fpl" >> "$GITHUB_OUTPUT"
-          else
-            echo "slot=news" >> "$GITHUB_OUTPUT"
-          fi
+        with:
+          ref: ${{ github.ref_name }}
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: requirements-check.txt
+
+      - run: pip install -r requirements-check.txt
+
+      - name: Anything due?
+        id: check
+        env:
+          PYTHONPATH: src
+        run: python -m akhbar check --slot "${{ inputs.slot || 'auto' }}"
+
+  build:
+    needs: check
+    if: needs.check.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      skip: ${{ steps.build.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Cache Chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('requirements.txt') }}
 
       - name: Install Python packages and Chromium
         run: |
@@ -69,12 +93,21 @@ jobs:
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code
 
-      - name: Build post
+      - name: Build posts
         id: build
         env:
           PYTHONPATH: src
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-        run: python -m akhbar build --slot "${{ steps.slot.outputs.slot }}" --run-id "${{ github.run_id }}" ${{ inputs.force && '--force' || '' }}
+        run: python -m akhbar build --slot "${{ needs.check.outputs.slot }}" --run-id "${{ github.run_id }}" ${{ inputs.force && '--force' || '' }}
+
+      - name: Remember matches that could not be built
+        if: steps.build.outputs.state_changed == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run)
+        run: |
+          git config user.name "akhbar-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state/posted.json
+          git commit -m "state: record failed builds from run ${{ github.run_id }}" || exit 0
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
 
       - name: Save build output
         if: steps.build.outputs.skip == 'false'
@@ -109,9 +142,11 @@ jobs:
   publish:
     needs: [build, deploy]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
 
       - uses: actions/setup-python@v5
         with:
@@ -130,12 +165,32 @@ jobs:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           IG_API_VERSION: ${{ vars.IG_API_VERSION }}
-        run: python -m akhbar publish --manifest out/manifest.json --base-url "${{ needs.deploy.outputs.page_url }}"
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -m akhbar publish --manifest out/manifest.json --base-url "${{ needs.deploy.outputs.page_url }}" --site site
 
-      - name: Save posted-story memory
+      - name: Save posted memory
+        if: always()
         run: |
           git config user.name "akhbar-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add state/posted.json
-          git commit -m "state: record post from run ${{ github.run_id }}" || exit 0
+          git commit -m "state: record posts from run ${{ github.run_id }}" || exit 0
           for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+
+  alert:
+    # Telegram message when any part of a run fails
+    needs: [check, build, deploy, publish]
+    if: failure()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tell Telegram
+        env:
+          TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$CHAT" ]; then exit 0; fi
+          curl -s -X POST "https://api.telegram.org/bot$TOKEN/sendMessage" \
+            --data-urlencode "chat_id=$CHAT" \
+            --data-urlencode "text=❌ Instagram post failed. Details: $RUN_URL" > /dev/null

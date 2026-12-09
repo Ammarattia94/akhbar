@@ -68,6 +68,7 @@ class Player:
     projected: float = 0.0
     fixture_ease: float = 0.0
     fixtures: list[Fixture] = field(default_factory=list)
+    full_name: str = ""
 
     @property
     def available(self) -> bool:
@@ -196,6 +197,7 @@ def analyse(bootstrap: dict, fixtures: list, horizon_gws: int = 4, now: datetime
         p = Player(
             id=e["id"],
             name=e["web_name"],
+            full_name=f"{e.get('first_name', '')} {e.get('second_name', '')}".strip(),
             team=teams[e["team"]],
             team_id=e["team"],
             pos=POS[e["element_type"]],

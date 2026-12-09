@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@500;600;700;800;900&display=block" rel="stylesheet">
+<style>
+  :root {
+    --bg: {{ t.bg }}; --accent: {{ t.accent }}; --accent-ink: {{ t.accent_ink }};
+    --tag-bg: {{ t.tag_bg }}; --tag-ink: {{ t.tag_ink }}; --chip-edge: {{ t.chip_edge }};
+    --comp-bg: {{ t.comp_bg }}; --comp-ink: {{ t.comp_ink }}; --num-bg: {{ t.num_bg }}; --dash: {{ t.dash }};
+    --text: #ffffff; --muted: #c3c8da; --mvp: {{ mvp_color }};
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1350px; overflow: hidden; background: var(--bg); color: var(--text);
+               font-family: "Inter", "Segoe UI", "DejaVu Sans", Arial, sans-serif; }
+  .photo { position: absolute; left: 0; top: 0; width: 1080px; height: 930px; overflow: hidden; }
+  .photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
+  .nophoto { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+             background: radial-gradient(700px 600px at 50% 40%, color-mix(in srgb, var(--mvp) 70%, #000), var(--bg) 75%); }
+  .nophoto span { font-family: "Bebas Neue", Impact, sans-serif; font-size: 620px; line-height: 1;
+                  color: rgba(255,255,255,.14); -webkit-text-stroke: 4px rgba(255,255,255,.35); }
+  .fade { position: absolute; left: 0; right: 0; top: 380px; height: 560px;
+          background: linear-gradient(to bottom, transparent, var(--bg) 92%); }
+  .pattern { position: absolute; left: 0; right: 0; top: 930px; bottom: 0; pointer-events: none; }
+  .pattern.stripes { background: repeating-linear-gradient(-55deg, transparent 0 26px, rgba(255,40,130,.07) 26px 30px); }
+  .pattern.stars svg { width: 100%; height: 100%; }
+  .top { position: absolute; top: 44px; left: 48px; right: 48px; display: flex; justify-content: space-between; align-items: center; }
+  .comp { background: var(--comp-bg); color: var(--comp-ink); font-weight: 900; font-size: 26px; letter-spacing: 2px;
+          text-transform: uppercase; padding: 10px 18px; border-radius: 6px; border: 2px solid color-mix(in srgb, var(--comp-ink) 30%, transparent); }
+  .date { background: rgba(0,0,0,.55); font-weight: 700; font-size: 24px; padding: 10px 16px; border-radius: 6px; }
+  .block { position: absolute; left: 48px; right: 48px; top: 640px; }
+  .banner { display: inline-flex; align-items: center; gap: 14px; background: var(--accent); color: var(--accent-ink);
+            font-weight: 900; font-size: 30px; letter-spacing: 3px; padding: 10px 22px 10px 18px;
+            transform: skewX(-8deg); box-shadow: 8px 8px 0 rgba(0,0,0,.35); }
+  .banner b { background: var(--tag-bg); color: var(--tag-ink); padding: 2px 12px; letter-spacing: 1px; }
+  .name { font-family: "Bebas Neue", Impact, sans-serif; font-size: 132px; line-height: .9; margin-top: 18px;
+          text-shadow: 0 6px 24px rgba(0,0,0,.55); white-space: nowrap; overflow: hidden; }
+  .club { display: flex; align-items: center; gap: 12px; font-size: 28px; font-weight: 700; color: var(--muted); margin-top: 8px; }
+  .club img { width: 40px; height: 40px; object-fit: contain; }
+  .reasons { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+  .reason { background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.22); border-left: 8px solid var(--chip-edge);
+            font-size: 30px; font-weight: 800; padding: 10px 20px; border-radius: 8px; }
+  .score { position: absolute; left: 48px; right: 48px; top: 1068px; display: grid;
+           grid-template-columns: 1fr auto 1fr; align-items: stretch; background: #fff; color: #0b0f1c; border-radius: 12px; overflow: hidden; }
+  .team { display: flex; align-items: center; gap: 14px; padding: 14px 18px; font-weight: 900; font-size: 30px;
+          text-transform: uppercase; line-height: 1.05; }
+  .team.away { justify-content: flex-end; text-align: right; }
+  .team img { width: 76px; height: 76px; object-fit: contain; flex: none; }
+  .team.lost { color: #6b7287; }
+  .team.lost img { opacity: .75; }
+  .nums { background: var(--num-bg); color: #fff; font-family: "Bebas Neue", Impact, sans-serif; font-size: 86px;
+          line-height: 1; padding: 10px 30px 4px; display: flex; align-items: center; gap: 18px; }
+  .nums i { font-style: normal; color: var(--dash); }
+  .scorers { position: absolute; left: 48px; right: 48px; top: 1196px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+             font-size: 22px; font-weight: 600; color: var(--muted); line-height: 1.35; }
+  .scorers div:last-child { text-align: right; }
+  .foot { position: absolute; left: 48px; right: 48px; bottom: 22px; display: flex; justify-content: space-between;
+          font-size: 16px; color: color-mix(in srgb, var(--muted) 70%, var(--bg)); }
+  .foot b { color: #fff; font-size: 20px; }
+</style>
+</head>
+<body>
+  <div class="photo">
+    {% if photo %}<img src="{{ photo.data_uri }}" alt="">
+    {% else %}<div class="nophoto"><span>{{ mvp.player.jersey or "" }}</span></div>{% endif %}
+  </div>
+  <div class="fade"></div>
+  {% if t.pattern == "stars" %}
+  <div class="pattern stars"><svg viewBox="0 0 1080 420" preserveAspectRatio="none">
+    {% for s in stars %}<circle cx="{{ s[0] }}" cy="{{ s[1] }}" r="{{ s[2] }}" fill="#ffffff" opacity="{{ s[3] }}"/>{% endfor %}
+  </svg></div>
+  {% elif t.pattern %}<div class="pattern {{ t.pattern }}"></div>{% endif %}
+  <div class="top"><div class="comp">{{ t.label }}</div><div class="date">{{ date }}</div></div>
+
+  <div class="block">
+    <div class="banner"><b>MVP</b>MAN OF THE MATCH</div>
+    <div class="name" data-fit="80">{{ mvp.player.name }}</div>
+    <div class="club">{% if mvp_logo %}<img src="{{ mvp_logo }}" alt="">{% endif %}{{ mvp_team.name }}</div>
+    <div class="reasons">{% for r in mvp.reasons %}<div class="reason">{{ r }}</div>{% endfor %}</div>
+  </div>
+
+  <div class="score">
+    <div class="team {{ 'lost' if match.away.winner else '' }}">{% if logos.home %}<img src="{{ logos.home }}" alt="">{% endif %}<span>{{ match.home.name }}</span></div>
+    <div class="nums">{{ match.home.score }}<i>–</i>{{ match.away.score }}</div>
+    <div class="team away {{ 'lost' if match.home.winner else '' }}"><span>{{ match.away.name }}</span>{% if logos.away %}<img src="{{ logos.away }}" alt="">{% endif %}</div>
+  </div>
+  <div class="scorers"><div>{{ home_scorers }}</div><div>{{ away_scorers }}</div></div>
+
+  <div class="foot"><span>{{ photo.credit if photo else "" }}</span><b>{{ brand.handle }}</b></div>
+<script>
+  window.fitText = () => {
+    document.querySelectorAll("[data-fit]").forEach(el => {
+      let size = parseFloat(getComputedStyle(el).fontSize);
+      const min = parseFloat(el.dataset.fit) || 40;
+      while (el.scrollWidth > el.clientWidth + 1 && size > min) { size -= 4; el.style.fontSize = size + "px"; }
+    });
+  };
+</script>
+</body>
+</html>

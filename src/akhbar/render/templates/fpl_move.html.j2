@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@500;600;700;800;900&display=block" rel="stylesheet">
+<style>
+  :root { --bg: {{ t.bg }}; --buy: {{ t.buy }}; --buy-ink: {{ t.buy_ink }}; --sell: {{ t.sell }}; --sell-ink: {{ t.sell_ink }};
+          --comp-bg: {{ t.comp_bg }}; --comp-ink: {{ t.comp_ink }}; --text: #fff; --muted: #c3c8da; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1350px; overflow: hidden; color: var(--text);
+               font-family: "Inter", "Segoe UI", "DejaVu Sans", Arial, sans-serif;
+               background: radial-gradient(800px 600px at 0% 30%, color-mix(in srgb, var(--sell) 14%, transparent), transparent 70%),
+                           radial-gradient(800px 600px at 100% 30%, color-mix(in srgb, var(--buy) 14%, transparent), transparent 70%), var(--bg); }
+  .top { position: absolute; top: 44px; left: 48px; right: 48px; display: flex; justify-content: space-between; align-items: center; }
+  .comp { background: var(--comp-bg); color: var(--comp-ink); font-weight: 900; font-size: 26px; letter-spacing: 2px;
+          text-transform: uppercase; padding: 10px 18px; border-radius: 6px; }
+  .count { background: rgba(0,0,0,.55); font-weight: 800; font-size: 24px; padding: 10px 16px; border-radius: 6px; }
+  .title { position: absolute; top: 120px; left: 48px; right: 48px; font-family: "Bebas Neue", Impact, sans-serif; font-size: 130px; line-height: .9; }
+  .title span { color: var(--buy); }
+  .pair { position: absolute; top: 270px; left: 48px; right: 48px; display: grid; grid-template-columns: 1fr 90px 1fr; align-items: center; }
+  .side { border-radius: 16px; overflow: hidden; background: rgba(255,255,255,.06); border: 3px solid rgba(255,255,255,.12); }
+  .side.sell { border-color: var(--sell); }
+  .side.buy { border-color: var(--buy); }
+  .pic { position: relative; height: 470px; overflow: hidden; }
+  .pic img.p { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
+  .pic .nophoto { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+  .pic .nophoto .disc { width: 260px; height: 260px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+  .pic .nophoto .disc img { width: 180px; height: 180px; object-fit: contain; }
+  .pic .tag { position: absolute; left: 14px; top: 14px; font-weight: 900; font-size: 30px; letter-spacing: 4px; padding: 4px 16px; transform: skewX(-8deg); }
+  .sell .tag { background: var(--sell); color: var(--sell-ink); }
+  .buy .tag { background: var(--buy); color: var(--buy-ink); }
+  .info { padding: 16px 18px 18px; }
+  .info .n { font-family: "Bebas Neue", Impact, sans-serif; font-size: 68px; line-height: .9; white-space: nowrap; overflow: hidden; }
+  .info .m { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 700; color: var(--muted); margin-top: 6px; }
+  .info .m img { width: 34px; height: 34px; object-fit: contain; background: #fff; border-radius: 50%; padding: 4px; }
+  .info .pp { margin-top: 10px; font-size: 22px; font-weight: 800; color: var(--muted); }
+  .info .pp b { font-family: "Bebas Neue", Impact, sans-serif; font-size: 46px; color: #fff; vertical-align: -4px; margin-right: 6px; }
+  .arrow { justify-self: center; width: 74px; height: 74px; border-radius: 50%; background: #fff; color: var(--bg);
+           display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 900; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+  .gain { position: absolute; left: 48px; right: 48px; top: 1000px; display: flex; align-items: center; gap: 26px; }
+  .gain .big { font-family: "Bebas Neue", Impact, sans-serif; font-size: 170px; line-height: .85; color: var(--buy); }
+  .gain .lbl { font-weight: 900; font-size: 26px; letter-spacing: 2px; line-height: 1.25; color: var(--muted); }
+  .gain .lbl b { color: #fff; }
+  .take { position: absolute; left: 48px; right: 48px; top: 1170px; border-left: 8px solid var(--buy); padding: 4px 0 4px 22px;
+          font-size: 29px; font-weight: 700; line-height: 1.3; }
+  .foot { position: absolute; left: 48px; right: 48px; bottom: 22px; display: flex; justify-content: space-between;
+          font-size: 16px; color: color-mix(in srgb, var(--muted) 70%, var(--bg)); }
+  .foot b { color: #fff; font-size: 20px; }
+</style>
+</head>
+<body>
+  <div class="top"><div class="comp">FPL · GW{{ plan.gw }}</div><div class="count">{{ index }}/{{ total }}</div></div>
+  <div class="title">OUR <span>MOVE</span></div>
+  <div class="pair">
+    {% for side, pl in (("sell", plan.move.sell), ("buy", plan.move.buy)) %}
+    <div class="side {{ side }}">
+      <div class="pic">
+        {% if photos[pl.id] %}<img class="p" src="{{ photos[pl.id].data_uri }}" alt="">
+        {% else %}<div class="nophoto">{% if crests[pl.id] %}<div class="disc"><img src="{{ crests[pl.id] }}" alt=""></div>{% endif %}</div>{% endif %}
+        <div class="tag">{{ side|upper }}</div>
+      </div>
+      <div class="info">
+        <div class="n" data-fit="40">{{ pl.name }}</div>
+        <div class="m">{% if crests[pl.id] %}<img src="{{ crests[pl.id] }}" alt="">{% endif %}{{ pl.pos }} · £{{ "%.1f"|format(pl.price) }}m</div>
+        <div class="pp"><b>{{ "%.1f"|format(pl.projected) }}</b>PROJ. {{ plan.gw_range }}</div>
+      </div>
+    </div>
+    {% if loop.first %}<div class="arrow">➜</div>{% endif %}
+    {% endfor %}
+  </div>
+  <div class="gain"><div class="big">+{{ "%.1f"|format(plan.move.gain) }}</div>
+    <div class="lbl"><b>PROJECTED POINTS</b><br>GAINED OVER {{ plan.gw_range }}<br>
+      {% if plan.move.cost > 0 %}COSTS £{{ "%.1f"|format(plan.move.cost) }}M MORE{% elif plan.move.cost < 0 %}SAVES £{{ "%.1f"|format(-plan.move.cost) }}M{% else %}SAME PRICE{% endif %}</div></div>
+  <div class="take">{{ plan.move.take }}</div>
+  <div class="foot"><span>{{ credits }}</span><b>{{ brand.handle }}</b></div>
+<script>
+  window.fitText = () => {
+    document.querySelectorAll("[data-fit]").forEach(el => {
+      let size = parseFloat(getComputedStyle(el).fontSize);
+      const min = parseFloat(el.dataset.fit) || 40;
+      while (el.scrollWidth > el.clientWidth + 1 && size > min) { size -= 4; el.style.fontSize = size + "px"; }
+    });
+  };
+</script>
+</body>
+</html>

@@ -66,6 +66,52 @@ Data:
 """
 
 
+MATCH_SCHEMA = {
+    "type": "object",
+    "properties": {"caption": {"type": "string"}},
+    "required": ["caption"],
+    "additionalProperties": False,
+}
+
+MATCH_PROMPT = """You write captions for an English-language Instagram account that posts match analysis (Premier League, La Liga, Champions League).
+
+Write the caption for the post about the finished match below. The images show the man of the match (MVP) and the team stats. Rules:
+- Use ONLY the facts in the data (JSON). Never add names, quotes, minutes, standings, history, transfer talk, injuries or any number that is not in the data.
+- Line 1: the result as a short hook (e.g. "Barcelona 2-1 Man City").
+- Then 2 or 3 short lines on how the match was decided, using the scorers and the team stats.
+- Then why the MVP was chosen, using the MVP's numbers and reasons. Mention briefly how the MVP was chosen ("chosen_by").
+- At most 700 characters, British English, at most 3 emojis. End with a question that invites comments.
+- Do not include hashtags; they are added automatically.
+
+Data:
+{data}
+"""
+
+FPL_CARDS_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "takes": {"type": "array", "items": {"type": "string"}},
+        "move_take": {"type": "string"},
+        "caption": {"type": "string"},
+    },
+    "required": ["takes", "move_take", "caption"],
+    "additionalProperties": False,
+}
+
+FPL_CARDS_PROMPT = """You write for an English-language Instagram account that gives Fantasy Premier League (FPL) transfer calls.
+
+Our model has already decided who to BUY and who to SELL from the official FPL numbers. Give our point of view on each call. Rules:
+- Use ONLY the numbers, fixtures, news and reasons in the data (JSON). Never invent stats, injuries, prices, quotes or results.
+- "projected" is our own model's projected points over the stated gameweeks. "fixtures" are the next opponents with the official FPL difficulty (1 easy - 5 hard).
+- takes: exactly one per card, in the same order as "cards". Each is our confident opinion in 1 sentence, at most 140 characters, that names the deciding numbers (e.g. "Form 7.2 and three green fixtures: the best FWD buy at £6.3m."). No emojis.
+- move_take: 1 sentence (max 140 characters) on the suggested swap in "move", using its numbers. Empty string if "move" is null.
+- caption: a hook line, then each call in one short line (BUY first, then SELL), then the move, at most 1,100 characters, at most 3 emojis, end with a question that invites comments. No hashtags (added automatically).
+
+Data:
+{data}
+"""
+
+
 def _claude_path() -> str | None:
     return shutil.which("claude")
 
@@ -162,3 +208,26 @@ def finish_caption(body: str, hashtags: list[str], source_line: str = "") -> str
         parts.append(" ".join(hashtags))
     caption = "\n\n".join(parts)
     return caption[:2200]  # Instagram caption limit
+
+
+def write_match(facts: dict, cfg: dict) -> tuple[str, bool]:
+    """Returns (caption body, used_ai)."""
+    wcfg = cfg.get("writer", {})
+    out = run_claude(MATCH_PROMPT.format(data=json.dumps(facts, ensure_ascii=False, indent=1)), MATCH_SCHEMA,
+                     wcfg.get("model", "sonnet"), int(wcfg.get("timeout_seconds", 180)))
+    if out is None or not out.get("caption", "").strip():
+        return templates_text.match(facts), False
+    return _trim(out["caption"], 1200), True
+
+
+def write_fpl_cards(data: dict, cfg: dict) -> tuple[list[str], str, str, bool]:
+    """Our take on each FPL call. Returns (takes, move_take, caption body, used_ai)."""
+    wcfg = cfg.get("writer", {})
+    out = run_claude(FPL_CARDS_PROMPT.format(data=json.dumps(data, ensure_ascii=False, indent=1)), FPL_CARDS_SCHEMA,
+                     wcfg.get("model", "sonnet"), int(wcfg.get("timeout_seconds", 180)))
+    fallback = templates_text.fpl_cards(data)
+    if out is None or len(out.get("takes", [])) != len(data["cards"]) or not out.get("caption", "").strip():
+        return fallback["takes"], fallback["move_take"], fallback["caption"], False
+    takes = [_trim(t, 160) or f for t, f in zip(out["takes"], fallback["takes"])]
+    move_take = _trim(out.get("move_take", ""), 160) or fallback["move_take"]
+    return takes, move_take, _trim(out["caption"], 1600), True

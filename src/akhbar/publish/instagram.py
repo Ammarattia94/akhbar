@@ -96,6 +96,19 @@ class Instagram:
         log.info("published carousel %s", media_id)
         return media_id
 
+    def post_story(self, image_url: str) -> str:
+        cid = self._create(image_url=image_url, media_type="STORIES")
+        self.wait_ready(cid)
+        media_id = self._publish(cid)
+        log.info("published story %s", media_id)
+        return media_id
+
+    def permalink(self, media_id: str) -> str:
+        try:
+            return self._call("GET", media_id, fields="permalink").get("permalink", "")
+        except InstagramError:
+            return ""
+
     def check(self) -> dict:
         """Confirms the token works for this account. Raises InstagramError if not."""
         return self._call("GET", self.user, fields="id,username")
