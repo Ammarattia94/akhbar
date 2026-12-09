@@ -1,15 +1,20 @@
 """Player photos. RULE: never show the wrong player or an old club.
 
 Allowed sources only:
-  * Premier League: this season's official photo, by FPL photo code (never last season's).
+  * Premier League: the official photo by FPL photo code, from the newest season folder
+    (found automatically each season: premierleague25, premierleague26, ...).
   * ESPN headshot, by the same ESPN athlete id the match stats come from.
   * TheSportsDB, only when the name AND the player's current club both match.
+Every photo must also be dated this season (since 1 July): an older file may show a
+former club's kit, so it is refused, and the next source is tried.
 No source passes -> None, and the card shows the club crest instead of a photo.
 Wikimedia is not used for players: its photos are often years old (former clubs)."""
 from __future__ import annotations
 
 import base64
 import logging
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 
 import httpx
 
@@ -18,20 +23,44 @@ from .photo import Photo
 
 log = logging.getLogger(__name__)
 
-FPL_URLS = (  # this season's photos only: last season's can show a former club's kit
-    "https://resources.premierleague.com/premierleague25/photos/players/500x500/{code}.png",
-    "https://resources.premierleague.com/premierleague25/photos/players/110x140/{code}.png",
-)
+FPL_URL = "https://resources.premierleague.com/premierleague{yy}/photos/players/{size}/{code}.png"
+
+
+def season_start(now: datetime | None = None) -> datetime:
+    """1 July of the current season (summer transfers are done by the first photos)."""
+    now = now or datetime.now(timezone.utc)
+    year = now.year if now.month >= 7 else now.year - 1
+    return datetime(year, 7, 1, tzinfo=timezone.utc)
+
+
+def fpl_urls(code, now: datetime | None = None) -> list[str]:
+    """Newest season folder first, so a new season's photos are used as soon as they exist."""
+    now = now or datetime.now(timezone.utc)
+    yy = now.year % 100
+    return [FPL_URL.format(yy=y, size=size, code=code) for y in (yy + 1, yy, yy - 1, yy - 2)
+            for size in ("500x500", "110x140")]
 ESPN_URL = "https://a.espncdn.com/i/headshots/soccer/players/full/{id}.png"
 
 
+def _photo_date(r: httpx.Response) -> datetime | None:
+    try:
+        return parsedate_to_datetime(r.headers["last-modified"])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
 def _get(url: str, headers: dict | None = None) -> bytes | None:
+    """The image, only if it exists and was put up this season (older files can show an old club)."""
     try:
         r = httpx.get(url, timeout=30, follow_redirects=True, headers=headers or {})
     except httpx.HTTPError as exc:
         log.warning("headshot %s failed: %s", url, exc)
         return None
     if r.status_code != 200 or not r.headers.get("content-type", "").startswith("image/") or len(r.content) < 2000:
+        return None
+    when = _photo_date(r)
+    if when is None or when < season_start():
+        log.info("headshot %s refused: dated %s, before this season", url, when.date() if when else "unknown")
         return None
     return r.content
 
@@ -43,8 +72,8 @@ def _photo(data: bytes, credit: str) -> Photo:
 def fpl(code: int | str | None) -> Photo | None:
     if not code:
         return None
-    for url in FPL_URLS:
-        data = _get(url.format(code=code), {"User-Agent": USER_AGENT})
+    for url in fpl_urls(code):
+        data = _get(url, {"User-Agent": USER_AGENT})
         if data:
             return _photo(data, "Photo: Premier League")
     return None

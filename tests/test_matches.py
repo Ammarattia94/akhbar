@@ -281,7 +281,7 @@ def test_photo_needs_the_current_club_even_when_the_surname_matches():
                            "strCutout": "https://img.example/g.png"}]}
     respx.get(url__regex=r".*searchplayers.*").mock(return_value=httpx.Response(200, json=players))
     respx.get("https://img.example/g.png").mock(
-        return_value=httpx.Response(200, content=b"x" * 3000, headers={"content-type": "image/png"}))
+        return_value=httpx.Response(200, content=b"x" * 3000, headers={"content-type": "image/png", "last-modified": _http_date(0)}))
     assert headshots.sportsdb("Alejandro Grimaldo", "Atlético Madrid") is not None
     assert headshots.sportsdb("Alejandro Grimaldo", "Bayer Leverkusen") is None
 
@@ -315,3 +315,35 @@ def test_fixtures_are_the_days_games_in_cairo_time():
     respx.get(url__regex=r".*/scoreboard.*").mock(return_value=httpx.Response(200, json={"events": events}))
     games = espn.fixtures_on(datetime(2026, 12, 13).date(), ZoneInfo("Africa/Cairo"), ["eng.1"])
     assert [g.id for g in games] == ["a"]  # b is 00:30 on the 14th in Cairo; c is postponed
+
+
+def _http_date(days_ago: int) -> str:
+    from datetime import timedelta
+    from email.utils import format_datetime
+
+    return format_datetime(datetime.now(timezone.utc) - timedelta(days=days_ago), usegmt=True)
+
+
+@respx.mock
+def test_photo_from_before_this_season_is_refused():
+    """A photo file older than 1 July may show the player's former club."""
+    from akhbar.matches import headshots
+
+    respx.get("https://img.example/new.png").mock(return_value=httpx.Response(
+        200, content=b"x" * 3000, headers={"content-type": "image/png", "last-modified": _http_date(1)}))
+    respx.get("https://img.example/old.png").mock(return_value=httpx.Response(
+        200, content=b"x" * 3000, headers={"content-type": "image/png", "last-modified": _http_date(400)}))
+    respx.get("https://img.example/nodate.png").mock(return_value=httpx.Response(
+        200, content=b"x" * 3000, headers={"content-type": "image/png"}))
+    assert headshots._get("https://img.example/new.png") is not None
+    assert headshots._get("https://img.example/old.png") is None
+    assert headshots._get("https://img.example/nodate.png") is None
+
+
+def test_premier_league_photos_follow_the_season_automatically():
+    from akhbar.matches import headshots
+
+    urls = headshots.fpl_urls(123, datetime(2027, 8, 20, tzinfo=timezone.utc))
+    assert "premierleague28/" in urls[0] and "premierleague27/" in urls[2]  # newest folder tried first
+    assert headshots.season_start(datetime(2027, 1, 15, tzinfo=timezone.utc)).date().isoformat() == "2026-07-01"
+    assert headshots.season_start(datetime(2027, 8, 1, tzinfo=timezone.utc)).date().isoformat() == "2027-07-01"
