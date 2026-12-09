@@ -1,7 +1,8 @@
 """Picks the man of the match from the stats, with plain reasons.
 
 Points: goal 4, assist 3, shot on target 0.5, goalkeeper save 0.6, keeper clean sheet 1.5,
-on the winning team 1, own goal -3, red card -2. Highest total wins.
+on the winning team 1, own goal -3, red card -2. Highest total wins; on a tie the player
+from the winning team is preferred (a loser never wins a tie).
 """
 from __future__ import annotations
 
@@ -52,7 +53,9 @@ def points(match: Match, p: PlayerLine) -> float:
 def pick(match: Match) -> MVP | None:
     if not match.players:
         return None
-    best = max(match.players, key=lambda p: (points(match, p), p.starter, p.s("shotsOnTarget")))
+    # ties: a player from the winning team first, then a starter, then shots on target
+    best = max(match.players, key=lambda p: (points(match, p), match.team(p.team_id).winner, p.starter,
+                                             p.s("shotsOnTarget")))
     reasons = []
     win_goal = winning_goal(match)
     if win_goal and win_goal.scorer == best.name:

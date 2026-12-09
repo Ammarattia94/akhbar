@@ -364,3 +364,17 @@ def test_kit_check_decides_for_older_photos(monkeypatch):
     assert not headshots._kit_ok("https://img.example/p.png", got[0], got[1], "Lens")
     monkeypatch.setattr(writer, "check_kit", lambda *a, **k: "")  # Claude unavailable: dated last season -> refused
     assert not headshots._kit_ok("https://img.example/p.png", got[0], got[1], "Lens")
+
+
+def test_mvp_tie_goes_to_the_winning_team():
+    """Dortmund 2-1 Inter: Dimarco (Inter) tied Guirassy on points but must not win the tie."""
+    data = summary()
+    data["rosters"] = [
+        {"team": {"id": "1"}, "roster": [_player(30, "Serhou Guirassy", "1", "F", {"totalGoals": 1, "shotsOnTarget": 1})]},
+        {"team": {"id": "2"}, "roster": [_player(31, "Federico Dimarco", "2", "D", {"totalGoals": 1, "shotsOnTarget": 3})]},
+    ]
+    m = parse_summary("uefa.champions", data)
+    m.home.winner, m.away.winner = True, False
+    # Guirassy 4 + 0.5 + 1 (winner) = 5.5; Dimarco 4 + 1.5 = 5.5
+    assert mvp.points(m, m.players[0]) == mvp.points(m, m.players[1])
+    assert mvp.pick(m).player.name == "Serhou Guirassy"
