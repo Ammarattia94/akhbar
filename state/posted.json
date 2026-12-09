@@ -104,6 +104,12 @@
       "status": "posted",
       "title": "VfB Stuttgart 0-1 Lille",
       "at": "2026-12-09T22:06:40.605567+00:00"
+    },
+    {
+      "id": "uefa.champions:401915368",
+      "status": "posted",
+      "title": "Borussia Dortmund 2-1 Internazionale",
+      "at": "2026-12-09T22:12:04.796042+00:00"
     }
   ],
   "fixtures": [
@@ -232,6 +238,12 @@
       "media_id": "17922217824546396",
       "at": "2026-12-09T22:06:40.605567+00:00",
       "summary": "VfB Stuttgart 0-1 Lille | MVP Ayase Ueda"
+    },
+    {
+      "slot": "Champions League",
+      "media_id": "18086866895359398",
+      "at": "2026-12-09T22:12:04.796042+00:00",
+      "summary": "Borussia Dortmund 2-1 Internazionale | MVP Serhou Guirassy"
     }
   ]
 }
