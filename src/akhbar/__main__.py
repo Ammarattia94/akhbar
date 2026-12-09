@@ -186,10 +186,29 @@ def _instagram():
         raise SystemExit(f"missing environment variable {exc}") from None
 
 
+def _board(post: dict) -> None:
+    """Before a match post (or the morning fixtures post) goes out, tell Telegram where the day stands."""
+    update = post.get("state_update", {})
+    if update.get("matches"):
+        current, title = update["matches"][0]["id"], update["matches"][0].get("title", "")
+    elif update.get("fixtures"):
+        current, title = "", ""
+    else:
+        return
+    try:
+        from .notify import send_board
+
+        if send_board(load_config(), load_state(), current, title, datetime.now(timezone.utc)):
+            log.info("telegram board sent")
+    except Exception as exc:  # the board is a nice-to-have; it must never stop a post
+        log.warning("telegram board error: %s", exc)
+
+
 def _publish_one(ig, post: dict, base: str, site: Path, stories: bool) -> str:
     urls = [base + rel for rel in post["images"]]
     story_url = base + post["story"] if stories and post.get("story") else ""
     _wait_for_urls(urls + ([story_url] if story_url else []))
+    _board(post)
     if post["kind"] == "carousel":
         media_id = ig.post_carousel(urls, post["caption"])
     else:
