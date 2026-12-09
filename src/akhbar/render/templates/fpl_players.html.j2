@@ -1,0 +1,53 @@
+{% extends "base.html.j2" %}
+{% block style %}
+  .title { margin-top: 14px; font-size: 104px; }
+  .sub { font-size: 30px; color: var(--muted); font-weight: 600; margin-top: 6px; }
+  .rows { margin-top: 30px; display: flex; flex-direction: column; gap: 14px; }
+  .row {
+    display: flex; align-items: center; gap: 24px; padding: 16px 26px; border-radius: 20px;
+    background: color-mix(in srgb, var(--panel) 92%, transparent);
+    border-left: 10px solid var(--muted);
+  }
+  .row.good { border-left-color: var(--accent); }
+  .row.bad { border-left-color: var(--accent2); }
+  .pos {
+    flex: 0 0 92px; text-align: center; font-weight: 800; font-size: 24px; letter-spacing: 2px;
+    padding: 10px 0; border-radius: 10px; background: color-mix(in srgb, var(--text) 10%, transparent);
+  }
+  .who { flex: 1; min-width: 0; }
+  .name { font-size: 38px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .info { font-size: 23px; color: var(--muted); font-weight: 600; margin-top: 4px; }
+  .note { font-size: 22px; margin-top: 4px; font-weight: 600; color: var(--text); opacity: .85;
+          white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row.good .note { color: var(--accent); opacity: 1; }
+  .row.bad .note { color: var(--accent2); opacity: 1; }
+  .stat { flex: 0 0 170px; text-align: right; }
+  .stat .v { font-family: "Bebas Neue", Impact, sans-serif; font-size: 68px; line-height: .9; }
+  .row.good .stat .v { color: var(--accent); }
+  .row.bad .stat .v { color: var(--accent2); }
+  .stat .l { white-space: nowrap; font-size: 18px; color: var(--muted); font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+  .empty { margin-top: 60px; font-size: 36px; color: var(--muted); }
+{% endblock %}
+{% block meta %}{{ index }}/{{ total }}{% endblock %}
+{% block content %}
+  <div class="kicker">FPL · {{ gw_range }}</div>
+  <div class="title display">{{ slide.title }}</div>
+  <div class="sub">{{ slide.subtitle }}</div>
+  <div class="rows">
+    {% for r in slide.rows %}
+    <div class="row {{ r.tone }}">
+      <div class="pos">{{ r.pos }}</div>
+      <div class="who">
+        <div class="name">{{ r.name }}</div>
+        <div class="info">{{ r.team }} · {{ r.price }} · {{ r.ownership }} owned</div>
+        {% if r.note %}<div class="note">{{ r.note }}</div>
+        {% elif r.fixtures %}<div class="note">{{ r.fixtures }}</div>{% endif %}
+      </div>
+      <div class="stat"><div class="v">{{ r.stat }}</div><div class="l">{{ r.stat_label }}</div></div>
+    </div>
+    {% else %}
+    <div class="empty">No players qualify this week.</div>
+    {% endfor %}
+  </div>
+{% endblock %}
+{% block footer_left %}Data: official FPL API · {{ brand.name }} model{% endblock %}

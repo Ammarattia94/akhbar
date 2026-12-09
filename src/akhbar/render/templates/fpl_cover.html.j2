@@ -1,0 +1,25 @@
+{% extends "base.html.j2" %}
+{% block style %}
+  .tag {
+    margin-top: 150px; display: inline-block; align-self: flex-start;
+    font-weight: 800; font-size: 30px; letter-spacing: 6px; color: var(--bg); background: var(--text);
+    padding: 10px 22px; border-radius: 8px;
+  }
+  .title { margin-top: 36px; font-size: 200px; height: 400px; overflow: hidden; }
+  .title .em { color: var(--accent); }
+  .sub { margin-top: 30px; font-size: 38px; font-weight: 600; color: var(--muted); }
+  .list { margin-top: 56px; display: flex; flex-direction: column; gap: 18px; }
+  .li { font-size: 34px; font-weight: 700; display: flex; gap: 18px; align-items: center; }
+  .li span { color: var(--accent); font-family: "Bebas Neue", Impact, sans-serif; font-size: 44px; width: 48px; }
+  .swipe { margin-left: auto; color: var(--accent); font-weight: 800; letter-spacing: 3px; }
+{% endblock %}
+{% block meta %}FPL · {{ gw_range }}{% endblock %}
+{% block content %}
+  <div class="tag">FANTASY PREMIER LEAGUE</div>
+  <div class="title display" data-fit="110">{{ cover.title }}</div>
+  <div class="sub">{{ cover.subtitle }}</div>
+  <div class="list">
+    {% for s in slides %}<div class="li"><span>{{ "%02d" % loop.index }}</span>{{ s.title }}</div>{% endfor %}
+  </div>
+{% endblock %}
+{% block footer_left %}Data: official FPL API · {{ brand.name }} model <span class="swipe">&nbsp;&nbsp;SWIPE →</span>{% endblock %}

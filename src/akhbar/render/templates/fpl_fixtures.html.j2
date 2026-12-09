@@ -1,0 +1,41 @@
+{% extends "base.html.j2" %}
+{% block style %}
+  .title { margin-top: 14px; font-size: 104px; }
+  .sub { font-size: 30px; color: var(--muted); font-weight: 600; margin-top: 6px; }
+  .rows { margin-top: 40px; display: flex; flex-direction: column; gap: 16px; }
+  .row {
+    display: flex; align-items: center; gap: 20px; padding: 20px 26px; border-radius: 20px;
+    background: color-mix(in srgb, var(--panel) 92%, transparent);
+  }
+  .team { flex: 0 0 120px; font-family: "Bebas Neue", Impact, sans-serif; font-size: 60px; line-height: 1; }
+  .chips { flex: 1; display: flex; gap: 10px; flex-wrap: wrap; }
+  .chip { flex: 1 1 0; min-width: 120px; text-align: center; padding: 14px 6px; border-radius: 12px;
+          font-weight: 800; font-size: 24px; color: #0b1020; }
+  .d1 { background: #00d27a; } .d2 { background: #7be3a8; } .d3 { background: #d7dbe6; }
+  .d4 { background: #ff8a8a; } .d5 { background: #d43a5b; color: #fff; }
+  .blank { background: transparent; border: 2px dashed var(--muted); color: var(--muted); }
+  .legend { margin-top: 26px; display: flex; gap: 12px; align-items: center; font-size: 22px; color: var(--muted); font-weight: 600; }
+  .legend .chip { flex: 0 0 auto; min-width: 0; padding: 6px 14px; font-size: 20px; }
+{% endblock %}
+{% block meta %}{{ index }}/{{ total }}{% endblock %}
+{% block content %}
+  <div class="kicker">FPL · {{ gw_range }}</div>
+  <div class="title display">{{ slide.title }}</div>
+  <div class="sub">{{ slide.subtitle }}</div>
+  <div class="rows">
+    {% for r in slide.rows %}
+    <div class="row">
+      <div class="team">{{ r.team }}</div>
+      <div class="chips">
+        {% for f in r.fixtures %}<div class="chip d{{ f.difficulty }}">{{ f.label }}</div>
+        {% else %}<div class="chip blank">BLANK</div>{% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="legend">Difficulty:
+    <span class="chip d1">1</span><span class="chip d2">2</span><span class="chip d3">3</span>
+    <span class="chip d4">4</span><span class="chip d5">5</span>
+  </div>
+{% endblock %}
+{% block footer_left %}Fixture difficulty: official FPL ratings{% endblock %}

@@ -1,0 +1,141 @@
+name: Post to Instagram
+
+on:
+  schedule:
+    # Times are UTC (= UK time in winter, UK time minus 1h in summer)
+    - cron: "30 7 * * *"    # news
+    - cron: "30 12 * * *"   # news
+    - cron: "30 17 * * *"   # news
+    - cron: "0 19 * * *"    # FPL
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: "What to post"
+        type: choice
+        options: [news, fpl]
+        default: news
+      dry_run:
+        description: "Dry run: build the images but do not post (download them from the run's artifacts)"
+        type: boolean
+        default: true
+      force:
+        description: "FPL: post even if an FPL post already went out today"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: akhbar
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      skip: ${{ steps.build.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pick slot
+        id: slot
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "slot=${{ inputs.slot }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.schedule }}" = "0 19 * * *" ]; then
+            echo "slot=fpl" >> "$GITHUB_OUTPUT"
+          else
+            echo "slot=news" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Python packages and Chromium
+        run: |
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Build post
+        id: build
+        env:
+          PYTHONPATH: src
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: python -m akhbar build --slot "${{ steps.slot.outputs.slot }}" --run-id "${{ github.run_id }}" ${{ inputs.force && '--force' || '' }}
+
+      - name: Save build output
+        if: steps.build.outputs.skip == 'false'
+        uses: actions/upload-artifact@v4
+        with:
+          name: post
+          path: |
+            out/
+            site/
+          retention-days: 7
+
+      - name: Prepare images for GitHub Pages
+        if: steps.build.outputs.skip == 'false'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.skip == 'false' && (github.event_name != 'workflow_dispatch' || !inputs.dry_run)
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  publish:
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: post
+
+      - name: Publish to Instagram
+        env:
+          PYTHONPATH: src
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_API_VERSION: ${{ vars.IG_API_VERSION }}
+        run: python -m akhbar publish --manifest out/manifest.json --base-url "${{ needs.deploy.outputs.page_url }}"
+
+      - name: Save posted-story memory
+        run: |
+          git config user.name "akhbar-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state/posted.json
+          git commit -m "state: record post from run ${{ github.run_id }}" || exit 0
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done

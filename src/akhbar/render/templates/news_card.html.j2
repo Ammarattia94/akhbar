@@ -1,0 +1,26 @@
+{% extends "base.html.j2" %}
+{% block style %}
+  .headline {
+    margin-top: 28px; font-size: 118px; height: 400px; overflow: hidden;
+    display: flex; align-items: flex-start;
+  }
+  .points {
+    margin-top: 36px; background: color-mix(in srgb, var(--panel) 88%, transparent);
+    border: 2px solid color-mix(in srgb, var(--accent) 30%, transparent);
+    border-radius: 24px; padding: 34px 38px; display: flex; flex-direction: column; gap: .8em; font-size: 33px;
+    max-height: 520px; overflow: hidden;
+  }
+  .point { display: flex; gap: 22px; font-size: 1em; line-height: 1.32; font-weight: 500; }
+  .point::before {
+    content: ""; flex: 0 0 .42em; height: .42em; margin-top: .45em; border-radius: 50%; background: var(--accent);
+  }
+{% endblock %}
+{% block meta %}{{ date }}{% endblock %}
+{% block content %}
+  <div class="kicker">Premier League News</div>
+  <div class="headline display" data-fit="64">{{ headline }}</div>
+  <div class="points" data-fit="24">
+    {% for p in points %}<div class="point">{{ p }}</div>{% endfor %}
+  </div>
+{% endblock %}
+{% block footer_left %}Source: {{ sources | join(" · ") }}{% endblock %}

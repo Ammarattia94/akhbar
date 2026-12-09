@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=block" rel="stylesheet">
+<style>
+  :root {
+    --bg: {{ c.bg }}; --panel: {{ c.panel }}; --accent: {{ c.accent }}; --accent2: {{ c.accent2 }};
+    --text: {{ c.text }}; --muted: {{ c.muted }};
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1350px; overflow: hidden; }
+  body {
+    font-family: "Inter", "Segoe UI", "DejaVu Sans", Arial, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(900px 700px at 100% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 60%),
+      radial-gradient(700px 600px at 0% 100%, color-mix(in srgb, var(--accent2) 14%, transparent), transparent 60%),
+      var(--bg);
+    position: relative;
+  }
+  .pitch { position: absolute; inset: 0; opacity: .07; pointer-events: none; }
+  .frame { position: absolute; inset: 64px 64px 56px; display: flex; flex-direction: column; }
+  .top { display: flex; justify-content: space-between; align-items: center; }
+  .brand {
+    font-family: "Bebas Neue", Impact, sans-serif; font-size: 44px; letter-spacing: 3px;
+    color: var(--bg); background: var(--accent); padding: 6px 18px 2px; border-radius: 10px;
+  }
+  .meta { color: var(--muted); font-size: 26px; font-weight: 600; letter-spacing: .5px; }
+  .kicker {
+    margin-top: 56px; display: flex; align-items: center; gap: 16px;
+    font-weight: 800; font-size: 26px; letter-spacing: 4px; text-transform: uppercase; color: var(--accent);
+  }
+  .kicker::before { content: ""; width: 56px; height: 6px; background: var(--accent); border-radius: 3px; }
+  .display { font-family: "Bebas Neue", Impact, sans-serif; line-height: .95; letter-spacing: 1px; }
+  .footer {
+    margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end;
+    color: var(--muted); font-size: 24px; font-weight: 600; padding-top: 24px;
+    border-top: 2px solid color-mix(in srgb, var(--muted) 25%, transparent);
+  }
+  .handle { color: var(--text); font-weight: 700; }
+  {% block style %}{% endblock %}
+</style>
+</head>
+<body>
+<svg class="pitch" viewBox="0 0 1080 1350" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#fff" stroke-width="4">
+  <rect x="40" y="40" width="1000" height="1270" rx="8"/>
+  <line x1="40" y1="675" x2="1040" y2="675"/>
+  <circle cx="540" cy="675" r="150"/>
+  <rect x="290" y="40" width="500" height="200"/>
+  <rect x="290" y="1110" width="500" height="200"/>
+</svg>
+<div class="frame">
+  <div class="top">
+    <div class="brand">{{ brand.name }}</div>
+    <div class="meta">{% block meta %}{% endblock %}</div>
+  </div>
+  {% block content %}{% endblock %}
+  <div class="footer">
+    <div>{% block footer_left %}{% endblock %}</div>
+    <div class="handle">{{ brand.handle }}</div>
+  </div>
+</div>
+<script>
+  // Shrink any [data-fit] element's font until its content fits its box.
+  window.fitText = () => {
+    document.querySelectorAll("[data-fit]").forEach(el => {
+      let size = parseFloat(getComputedStyle(el).fontSize);
+      const min = parseFloat(el.dataset.fit) || 40;
+      while ((el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) && size > min) {
+        size -= 2; el.style.fontSize = size + "px";
+      }
+    });
+  };
+</script>
+</body>
+</html>

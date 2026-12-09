@@ -1,0 +1,48 @@
+name: Instagram token check
+
+# Weekly: refreshes an Instagram-Login token (they expire after 60 days) and confirms the
+# token still works. If this fails, GitHub emails you, so you hear about it before posts stop.
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"   # Mondays 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  token:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Refresh Instagram-Login token
+        # Only for tokens starting with "IG" and only if the GH_PAT secret exists (it is needed
+        # to save the new token back into the repo's secrets).
+        env:
+          TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          if [[ "$TOKEN" != IG* ]]; then echo "Facebook-login token: no refresh needed"; exit 0; fi
+          if [ -z "$GH_TOKEN" ]; then echo "::warning::GH_PAT secret not set; token will not be auto-refreshed"; exit 0; fi
+          resp=$(curl -sf "https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=$TOKEN")
+          new=$(echo "$resp" | jq -r '.access_token // empty')
+          if [ -z "$new" ]; then echo "::error::token refresh failed"; exit 1; fi
+          echo "::add-mask::$new"
+          gh secret set IG_ACCESS_TOKEN --body "$new" --repo "$GITHUB_REPOSITORY"
+          echo "Token refreshed (valid for another $(echo "$resp" | jq -r '.expires_in / 86400 | floor') days)"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install httpx pyyaml
+
+      - name: Check token
+        env:
+          PYTHONPATH: src
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_API_VERSION: ${{ vars.IG_API_VERSION }}
+        run: python -m akhbar check-token

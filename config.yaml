@@ -1,0 +1,75 @@
+# AKHBAR configuration. Edit freely; no code changes needed.
+
+brand:
+  name: "AKHBAR"
+  handle: "@akhbar_fpl"          # shown on every image; change to your Instagram handle
+  tagline: "Premier League news & FPL"
+  colors:
+    bg: "#0b1020"
+    panel: "#141b33"
+    accent: "#00e08a"             # highlight colour (transfers in, headline bar)
+    accent2: "#ff4d6d"            # warning colour (sell, injuries)
+    text: "#f4f6fb"
+    muted: "#8b93ad"
+
+# Instagram caption bits added to every post
+hashtags:
+  news: ["#PremierLeague", "#EPL", "#Football", "#PLNews"]
+  fpl: ["#FPL", "#FantasyPremierLeague", "#FPLCommunity", "#FPLTips", "#PremierLeague"]
+
+writer:
+  # Claude Code CLI model alias used for writing (runs on your Claude subscription)
+  model: "sonnet"
+  timeout_seconds: 180
+
+news:
+  max_age_hours: 12
+  dedupe_threshold: 85            # fuzzy title match (0-100) that counts as "same story"
+  feeds:
+    - name: "BBC Sport"
+      url: "https://feeds.bbci.co.uk/sport/football/premier-league/rss.xml"
+      pl_only: true               # feed is already Premier League only
+    - name: "Sky Sports"
+      url: "https://www.skysports.com/rss/12040"
+      pl_only: false
+    - name: "ESPN"
+      url: "https://www.espn.com/espn/rss/soccer/news"
+      pl_only: false
+  # Words that mark a general-football story as Premier League related (club names come from FPL data too)
+  pl_keywords:
+    - "Premier League"
+    - "Arsenal"
+    - "Aston Villa"
+    - "Bournemouth"
+    - "Brentford"
+    - "Brighton"
+    - "Burnley"
+    - "Chelsea"
+    - "Crystal Palace"
+    - "Everton"
+    - "Fulham"
+    - "Leeds"
+    - "Liverpool"
+    - "Man City"
+    - "Manchester City"
+    - "Man Utd"
+    - "Manchester United"
+    - "Newcastle"
+    - "Nottingham Forest"
+    - "Sunderland"
+    - "Tottenham"
+    - "Spurs"
+    - "West Ham"
+    - "Wolves"
+    - "Leicester"
+    - "Ipswich"
+    - "Southampton"
+  # Skip stories whose title contains any of these (live blogs, quizzes, podcasts, betting)
+  blocklist: ["live:", "quiz", "podcast", "as it happened", "betting", "odds", "predictions", "gossip", "watch:", "video:"]
+
+fpl:
+  horizon_gws: 4                  # how many upcoming gameweeks to analyse
+  deadline_window_hours: 48       # inside this window before a deadline -> "Transfer Targets" post
+  differential_max_ownership: 10.0
+  min_minutes: 270                # ignore players with too few minutes this season
+  rotate_themes: ["fixtures", "differentials", "price_watch"]

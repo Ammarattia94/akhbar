@@ -1,0 +1,47 @@
+"""Remembers what has been posted so stories are never repeated.
+
+The state lives in state/posted.json and is committed back to the repo after each
+successful post.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from .config import STATE_PATH
+
+MAX_NEWS = 400
+MAX_FPL = 100
+MAX_POSTS = 500
+
+
+def empty_state() -> dict[str, list]:
+    return {"news": [], "fpl": [], "posts": []}
+
+
+def load_state(path: Path = STATE_PATH) -> dict[str, list]:
+    if not path.exists():
+        return empty_state()
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    base = empty_state()
+    base.update({k: v for k, v in data.items() if k in base})
+    return base
+
+
+def save_state(state: dict[str, list], path: Path = STATE_PATH) -> None:
+    state["news"] = state["news"][-MAX_NEWS:]
+    state["fpl"] = state["fpl"][-MAX_FPL:]
+    state["posts"] = state["posts"][-MAX_POSTS:]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(state, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+
+
+def apply_update(state: dict[str, list], update: dict[str, Any], post_record: dict[str, Any]) -> None:
+    """Merge a manifest's pending state update after a successful publish."""
+    for key in ("news", "fpl"):
+        state[key].extend(update.get(key, []))
+    state["posts"].append(post_record)
