@@ -1,5 +1,19 @@
 {
-  "news": [],
+  "news": [
+    {
+      "url": "https://www.skysports.com/football/news/12040/13621941/former-liverpool-chief-christian-purslow-believes-the-glazer-family-want-to-sell-man-utd-in-2027",
+      "title": "Former Liverpool director makes Glazer Man Utd sale prediction as share prices increase",
+      "source": "Sky Sports",
+      "at": "2026-12-09T18:54:02.534370+00:00"
+    }
+  ],
   "fpl": [],
-  "posts": []
+  "posts": [
+    {
+      "slot": "news",
+      "media_id": "18228452629342791",
+      "at": "2026-12-09T18:55:03.115492+00:00",
+      "summary": "Former Liverpool director makes Glazer Man Utd sale prediction as share prices increase"
+    }
+  ]
 }
