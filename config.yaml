@@ -81,7 +81,7 @@ news:
 matches:
   leagues: ["eng.1", "esp.1", "uefa.champions"]
   max_per_run: 2                # posts per 5-minute run, so a busy night is spread out
-  min_minutes_after_kickoff: 125  # wait ~10 min after full time for the stats to settle
+  min_minutes_after_kickoff: 95   # ESPN must also say full time; this only skips data glitches
   max_age_hours: 14             # ignore matches older than this
   halftime: true                # also post each match at half time
   halftime_max_per_run: 4

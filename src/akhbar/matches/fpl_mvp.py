@@ -2,8 +2,8 @@
 Bonus Points System (BPS) score in the fixture. FPL's BPS is the Premier League's
 own per-match performance rating, built from Opta data.
 
-We only use a fixture once FPL marks it `finished` (bonus points confirmed), so a
-post never goes out on provisional numbers.
+We use a fixture from the final whistle (`finished_provisional`), so the post goes out at full
+time; FPL only confirms the bonus later, and the top BPS player almost never changes by then.
 """
 from __future__ import annotations
 
@@ -71,7 +71,8 @@ def status(match: Match, http: httpx.Client | None = None) -> str:
     fixture = find_fixture(match, {t["id"]: t for t in boot["teams"]}, fixtures)
     if fixture is None:
         return "missing"
-    return "ready" if fixture.get("finished") else "waiting"
+    # finished_provisional = final whistle; the BPS scores are already final for the top player in practice
+    return "ready" if fixture.get("finished") or fixture.get("finished_provisional") else "waiting"
 
 
 def _name_score(a: str, b: str) -> float:
@@ -108,7 +109,7 @@ def pick(match: Match, http: httpx.Client | None = None) -> MVP | None:
     fixture = find_fixture(match, teams, fixtures)
     if fixture is None:
         return None
-    if not fixture.get("finished"):
+    if not (fixture.get("finished") or fixture.get("finished_provisional")):
         raise NotReady(f"FPL fixture {fixture['id']} not confirmed yet")
 
     stats = _stats(fixture)
