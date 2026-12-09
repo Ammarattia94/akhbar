@@ -38,7 +38,20 @@
       ]
     }
   ],
-  "matches": [],
+  "matches": [
+    {
+      "id": "uefa.champions:401915283",
+      "status": "posted",
+      "title": "Real Betis 0-0 Como",
+      "at": "2026-12-09T20:03:05.710916+00:00"
+    },
+    {
+      "id": "uefa.champions:401915282",
+      "status": "posted",
+      "title": "Slovan Bratislava 0-3 Shakhtar Donetsk",
+      "at": "2026-12-09T20:03:43.865044+00:00"
+    }
+  ],
   "posts": [
     {
       "slot": "news",
@@ -69,6 +82,18 @@
       "media_id": "18045067670698683",
       "at": "2026-12-09T19:58:24.333020+00:00",
       "summary": "FIXTURE SWING GW15–18"
+    },
+    {
+      "slot": "Champions League",
+      "media_id": "18662263564041191",
+      "at": "2026-12-09T20:03:05.710916+00:00",
+      "summary": "Real Betis 0-0 Como | MVP Álvaro Valles"
+    },
+    {
+      "slot": "Champions League",
+      "media_id": "18143592526623208",
+      "at": "2026-12-09T20:03:43.865044+00:00",
+      "summary": "Slovan Bratislava 0-3 Shakhtar Donetsk | MVP Marlon Gomes"
     }
   ]
 }
