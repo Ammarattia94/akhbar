@@ -157,7 +157,7 @@ def scorers(match: Match, goals: list, logos: dict, per_side: int = 4) -> dict[s
             pl = by_id.get(e["id"])
             club_team = match.team(pl.team_id) if pl else (match.opponent(match.home.id if side == "home" else match.away.id)
                                                             if e["og"] else (match.home if side == "home" else match.away))
-            photo = headshots.espn(e["id"]) or headshots.sportsdb(e["full"], club_team.name)
+            photo = headshots.espn(e["id"], club_team.name) or headshots.sportsdb(e["full"], club_team.name)
             crest = logos["home"] if club_team is match.home else logos["away"]
             rows.append({"who": e["who"], "minutes": ", ".join(e["minutes"]), "photo": photo, "crest": crest})
         out[side] = rows
@@ -284,7 +284,7 @@ def render_halftime(match: Match, cfg: dict, out_dir: Path, prefix: str) -> dict
     if top:
         team = match.team(top.player.team_id)
         color = team.color if team.color.lower() not in ("#ffffff", "#000000") else team.alt_color
-        photo = headshots.espn(top.player.athlete_id) or headshots.sportsdb(top.player.name, team.name)
+        photo = headshots.espn(top.player.athlete_id, team.name) or headshots.sportsdb(top.player.name, team.name)
         top_logo = logos["home"] if team is match.home else logos["away"]
     low = max(380 + sheet_rows * 66 + 30, 430)
     reasons = big_reasons(top)[: (3 if sheet_rows < 3 else 2)] if top else []

@@ -54,3 +54,9 @@ def fixtures():
                     "kickoff_time": f"2026-12-{gw:02d}T15:00:00Z"})
         fid += 2
     return out
+
+
+@pytest.fixture(autouse=True)
+def _no_real_claude(monkeypatch):
+    """Tests never call the real Claude CLI (captions use templates; kit checks fall back to dates)."""
+    monkeypatch.setenv("AKHBAR_NO_AI", "1")

@@ -49,8 +49,7 @@ def _photo_date(r: httpx.Response) -> datetime | None:
         return None
 
 
-def _get(url: str, headers: dict | None = None) -> bytes | None:
-    """The image, only if it exists and was put up this season (older files can show an old club)."""
+def _fetch(url: str, headers: dict | None = None) -> tuple[bytes, datetime | None] | None:
     try:
         r = httpx.get(url, timeout=30, follow_redirects=True, headers=headers or {})
     except httpx.HTTPError as exc:
@@ -58,11 +57,42 @@ def _get(url: str, headers: dict | None = None) -> bytes | None:
         return None
     if r.status_code != 200 or not r.headers.get("content-type", "").startswith("image/") or len(r.content) < 2000:
         return None
-    when = _photo_date(r)
-    if when is None or when < season_start():
+    return r.content, _photo_date(r)
+
+
+def _this_season(when: datetime | None) -> bool:
+    return when is not None and when >= season_start()
+
+
+def _get(url: str, headers: dict | None = None) -> bytes | None:
+    """The image, only if it exists and was put up this season (older files can show an old club)."""
+    got = _fetch(url, headers)
+    if not got:
+        return None
+    data, when = got
+    if not _this_season(when):
         log.info("headshot %s refused: dated %s, before this season", url, when.date() if when else "unknown")
         return None
-    return r.content
+    return data
+
+
+def _kit_ok(url: str, data: bytes, when: datetime | None, club: str) -> bool:
+    """Claude looks at the shirt: current club -> yes, other club -> no. If Claude cannot
+    tell or is unavailable, only a photo put up this season is used."""
+    from ..config import load_config
+    from ..writer import check_kit
+
+    ext = "png" if url.lower().split("?")[0].endswith(".png") else "jpg"
+    verdict = check_kit(data, ext, club, load_config()) if club else ""
+    if verdict == "yes":
+        return True
+    if verdict == "no":
+        log.warning("headshot %s refused: shirt is not %s", url, club)
+        return False
+    if _this_season(when):
+        return True
+    log.info("headshot %s refused: kit not confirmed and dated %s", url, when.date() if when else "unknown")
+    return False
 
 
 def _photo(data: bytes, credit: str) -> Photo:
@@ -79,11 +109,14 @@ def fpl(code: int | str | None) -> Photo | None:
     return None
 
 
-def espn(athlete_id: str | None) -> Photo | None:
+def espn(athlete_id: str | None, club: str = "") -> Photo | None:
     if not athlete_id:
         return None
-    data = _get(ESPN_URL.format(id=athlete_id))
-    return _photo(data, "Photo: ESPN") if data else None
+    url = ESPN_URL.format(id=athlete_id)
+    got = _fetch(url)
+    if not got or not _kit_ok(url, got[0], got[1], club):
+        return None
+    return _photo(got[0], "Photo: ESPN")
 
 
 SPORTSDB = "https://www.thesportsdb.com/api/v1/json/123/searchplayers.php"
@@ -163,7 +196,8 @@ def sportsdb(name: str, club: str) -> Photo | None:
             continue
         for key, kind in (("strCutout", "cutout"), ("strRender", "cutout"), ("strThumb", "photo")):
             url = p.get(key)
-            data = _get(url) if url else None
+            got = _fetch(url) if url else None
+            data = got[0] if got and _kit_ok(url, got[0], got[1], club) else None
             if data:
                 ctype = "image/png" if url.lower().endswith(".png") else "image/jpeg"
                 return Photo(data_uri=f"data:{ctype};base64," + base64.b64encode(data).decode(),

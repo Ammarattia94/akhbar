@@ -144,7 +144,7 @@ def build_post(match: espn.Match, cfg: dict, site_dir: Path, run_id: str) -> dic
         raise RuntimeError(f"no MVP for event {match.id}")
     team = match.team(best.player.team_id)
     # only ID- or current-club-verified photos (see headshots.py); none -> club crest
-    pic = (headshots.fpl(best.fpl_code) or headshots.espn(best.player.athlete_id)
+    pic = (headshots.fpl(best.fpl_code) or headshots.espn(best.player.athlete_id, team.name)
            or headshots.sportsdb(best.player.name, team.name))
     prefix = f"{match.league.replace('.', '')}-{match.id}"
     out = post.render(match, best, pic, cfg, site_dir / run_id, prefix)

@@ -15,6 +15,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+from pathlib import Path
 from typing import Any
 
 from . import templates_text
@@ -129,8 +130,10 @@ def _claude_path() -> str | None:
     return shutil.which("claude")
 
 
-def run_claude(prompt: str, schema: dict, model: str, timeout: int) -> dict[str, Any] | None:
-    """Return Claude's structured output, or None if anything goes wrong."""
+def run_claude(prompt: str, schema: dict, model: str, timeout: int,
+               files: dict[str, bytes] | None = None) -> dict[str, Any] | None:
+    """Return Claude's structured output, or None if anything goes wrong.
+    `files` are written into Claude's empty working folder and Claude may only read them."""
     if os.environ.get("AKHBAR_NO_AI") == "1":
         return None
     exe = _claude_path()
@@ -142,12 +145,15 @@ def run_claude(prompt: str, schema: dict, model: str, timeout: int) -> dict[str,
         "--output-format", "json",
         "--json-schema", json.dumps(schema),
         "--model", model,
-        "--tools", "",
+        "--tools", "Read" if files else "",
+        *(["--allowedTools", "Read"] if files else []),
         "--no-session-persistence",
         "--setting-sources", "",
         "--strict-mcp-config",
     ]
     with tempfile.TemporaryDirectory(prefix="akhbar-claude-") as cwd:
+        for name, data in (files or {}).items():
+            (Path(cwd) / name).write_bytes(data)
         for attempt in (1, 2):
             try:
                 proc = subprocess.run(
@@ -254,3 +260,35 @@ def write_fpl_cards(data: dict, cfg: dict) -> tuple[list[str], str, str, bool]:
     takes = [_trim(t, 160) or f for t, f in zip(out["takes"], fallback["takes"])]
     move_take = _trim(out.get("move_take", ""), 160) or fallback["move_take"]
     return takes, move_take, _trim(out["caption"], 1600), True
+
+
+KIT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "same_person_likely": {"type": "boolean"},
+        "shirt_club": {"type": "string"},
+        "verdict": {"type": "string", "enum": ["yes", "no", "unsure"]},
+    },
+    "required": ["shirt_club", "verdict"],
+    "additionalProperties": False,
+}
+
+KIT_PROMPT = """Open the image file {file} in the current folder (use the Read tool) and look at the football shirt.
+
+Question: is this a photo of a {club} player in a {club} shirt (home, away, third or training kit of {club})?
+- "yes" only if the club badge, colours or sponsor clearly show {club}.
+- "no" if the shirt is from another club or a national team.
+- "unsure" if you cannot tell.
+Also write which club's shirt it is in shirt_club."""
+
+
+def check_kit(image: bytes, ext: str, club: str, cfg: dict | None = None) -> str:
+    """Claude looks at a player photo: "yes" (current club's kit), "no", "unsure", or "" if Claude is unavailable."""
+    wcfg = (cfg or {}).get("writer", {})
+    name = f"photo.{ext}"
+    out = run_claude(KIT_PROMPT.format(file=name, club=club), KIT_SCHEMA, wcfg.get("kit_model", "sonnet"),
+                     int(wcfg.get("timeout_seconds", 180)), files={name: image})
+    if not out:
+        return ""
+    log.info("kit check for %s: %s (shirt: %s)", club, out.get("verdict"), out.get("shirt_club"))
+    return out.get("verdict", "")

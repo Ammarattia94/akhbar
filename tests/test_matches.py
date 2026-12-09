@@ -347,3 +347,20 @@ def test_premier_league_photos_follow_the_season_automatically():
     assert "premierleague28/" in urls[0] and "premierleague27/" in urls[2]  # newest folder tried first
     assert headshots.season_start(datetime(2027, 1, 15, tzinfo=timezone.utc)).date().isoformat() == "2026-07-01"
     assert headshots.season_start(datetime(2027, 8, 1, tzinfo=timezone.utc)).date().isoformat() == "2027-07-01"
+
+
+@respx.mock
+def test_kit_check_decides_for_older_photos(monkeypatch):
+    """An older photo is used only if Claude sees the current club's shirt; a 'no' always refuses."""
+    from akhbar.matches import headshots
+    import akhbar.writer as writer
+
+    respx.get("https://img.example/p.png").mock(return_value=httpx.Response(
+        200, content=b"x" * 3000, headers={"content-type": "image/png", "last-modified": _http_date(300)}))
+    got = headshots._fetch("https://img.example/p.png")
+    monkeypatch.setattr(writer, "check_kit", lambda *a, **k: "yes")
+    assert headshots._kit_ok("https://img.example/p.png", got[0], got[1], "Lens")
+    monkeypatch.setattr(writer, "check_kit", lambda *a, **k: "no")
+    assert not headshots._kit_ok("https://img.example/p.png", got[0], got[1], "Lens")
+    monkeypatch.setattr(writer, "check_kit", lambda *a, **k: "")  # Claude unavailable: dated last season -> refused
+    assert not headshots._kit_ok("https://img.example/p.png", got[0], got[1], "Lens")
