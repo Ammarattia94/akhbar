@@ -68,6 +68,18 @@
       "status": "posted",
       "title": "Rayo Vallecano 0-5 Athletic Club",
       "at": "2026-12-09T21:48:59.968429+00:00"
+    },
+    {
+      "id": "uefa.champions:401915281",
+      "status": "posted",
+      "title": "LASK Linz 2-2 Fenerbahce",
+      "at": "2026-12-09T21:54:32.273223+00:00"
+    },
+    {
+      "id": "uefa.champions:401915370",
+      "status": "posted",
+      "title": "Lens 4-0 Bodo/Glimt",
+      "at": "2026-12-09T21:55:03.991765+00:00"
     }
   ],
   "fixtures": [
@@ -154,6 +166,18 @@
       "media_id": "18118072145331230",
       "at": "2026-12-09T21:48:59.968429+00:00",
       "summary": "Rayo Vallecano 0-5 Athletic Club | MVP Álex Berenguer"
+    },
+    {
+      "slot": "Champions League",
+      "media_id": "17969423415218782",
+      "at": "2026-12-09T21:54:32.273223+00:00",
+      "summary": "LASK Linz 2-2 Fenerbahce | MVP Samuel Adeniran"
+    },
+    {
+      "slot": "Champions League",
+      "media_id": "17909544579601247",
+      "at": "2026-12-09T21:55:03.991765+00:00",
+      "summary": "Lens 4-0 Bodo/Glimt | MVP Florian Thauvin"
     }
   ]
 }
