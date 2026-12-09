@@ -19,7 +19,13 @@
       "at": "2026-12-09T19:10:13.236910+00:00"
     }
   ],
-  "fpl": [],
+  "fpl": [
+    {
+      "date": "2026-12-09",
+      "gw": 15,
+      "theme": "fixtures"
+    }
+  ],
   "posts": [
     {
       "slot": "news",
@@ -38,6 +44,12 @@
       "media_id": "18292620274292334",
       "at": "2026-12-09T19:11:05.588139+00:00",
       "summary": "Concern or defiance? Man City fans' verdict on the club they love"
+    },
+    {
+      "slot": "fpl",
+      "media_id": "17946372849384398",
+      "at": "2026-12-09T19:13:08.994786+00:00",
+      "summary": "Fixture Ticker GW15–18"
     }
   ]
 }
