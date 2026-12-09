@@ -1,6 +1,11 @@
-"""Official player headshots (transparent cut-outs), picked by official player ID, so the
-person shown is always the right player: FPL photo code for Premier League players, ESPN
-athlete id for everyone else. Returns None when the source has no photo."""
+"""Player photos. RULE: never show the wrong player or an old club.
+
+Allowed sources only:
+  * Premier League: this season's official photo, by FPL photo code (never last season's).
+  * ESPN headshot, by the same ESPN athlete id the match stats come from.
+  * TheSportsDB, only when the name AND the player's current club both match.
+No source passes -> None, and the card shows the club crest instead of a photo.
+Wikimedia is not used for players: its photos are often years old (former clubs)."""
 from __future__ import annotations
 
 import base64
@@ -13,10 +18,9 @@ from .photo import Photo
 
 log = logging.getLogger(__name__)
 
-FPL_URLS = (  # this season's photo first (current club kit); last season's only as a fallback
+FPL_URLS = (  # this season's photos only: last season's can show a former club's kit
     "https://resources.premierleague.com/premierleague25/photos/players/500x500/{code}.png",
     "https://resources.premierleague.com/premierleague25/photos/players/110x140/{code}.png",
-    "https://resources.premierleague.com/premierleague/photos/players/250x250/p{code}.png",
 )
 ESPN_URL = "https://a.espncdn.com/i/headshots/soccer/players/full/{id}.png"
 

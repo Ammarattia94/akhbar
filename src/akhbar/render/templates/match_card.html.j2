@@ -63,8 +63,7 @@
 </style>
 </head>
 <body>
-  {% if photo %}{{ visual(photo, mvp_logo, 930, mvp_color) }}
-  {% else %}<div class="pv" style="height: 930px"><div class="nophoto"><span>{{ mvp.player.jersey or "" }}</span></div></div>{% endif %}
+  {{ visual(photo, mvp_logo, 930, mvp_color) }}
   <div class="fade"></div>
   {% if t.pattern == "stars" %}
   <div class="pattern stars"><svg viewBox="0 0 1080 420" preserveAspectRatio="none">

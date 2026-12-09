@@ -87,15 +87,15 @@ def hashtags(match: espn.Match, cfg: dict) -> list[str]:
 def build_post(match: espn.Match, cfg: dict, site_dir: Path, run_id: str) -> dict:
     """Images, Story and caption for one match, as a manifest entry."""
     from ..writer import finish_caption, write_match
-    from . import headshots, photo, post
+    from . import headshots, post
 
     best = choose_mvp(match)
     if best is None:
         raise RuntimeError(f"no MVP for event {match.id}")
     team = match.team(best.player.team_id)
-    # official headshot by ID first (always the right player), Wikimedia as a backup
+    # only ID- or current-club-verified photos (see headshots.py); none -> club crest
     pic = (headshots.fpl(best.fpl_code) or headshots.espn(best.player.athlete_id)
-           or headshots.sportsdb(best.player.name, team.name) or photo.find(best.player.name, team.name))
+           or headshots.sportsdb(best.player.name, team.name))
     prefix = f"{match.league.replace('.', '')}-{match.id}"
     out = post.render(match, best, pic, cfg, site_dir / run_id, prefix)
     body, used_ai = write_match(post.facts(match, best), cfg)
