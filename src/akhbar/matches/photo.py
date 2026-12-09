@@ -25,6 +25,7 @@ FREE = ("cc0", "cc by", "cc-by", "public domain", "pd")
 class Photo:
     data_uri: str
     credit: str  # e.g. "Photo: Corne van Rossum / CC BY-SA 4.0"
+    kind: str = "photo"  # "photo" = full picture (Wikimedia), "cutout" = transparent headshot
 
 
 def _strip(html: str) -> str:

@@ -1,3 +1,4 @@
+{% from "_visual.html.j2" import visual, visual_css %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -11,7 +12,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 1080px; height: 1350px; overflow: hidden; background: var(--bg); color: var(--text);
                font-family: "Inter", "Segoe UI", "DejaVu Sans", Arial, sans-serif; }
-  .photo { position: absolute; left: 0; top: 0; width: 1080px; height: 700px; overflow: hidden; }
+{{ visual_css() }}
   .photo img.p { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
   .nophoto { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
              background: radial-gradient(700px 520px at 50% 45%, color-mix(in srgb, var(--club) 60%, #000), var(--bg) 78%); }
@@ -56,10 +57,7 @@
 </style>
 </head>
 <body>
-  <div class="photo">
-    {% if hero_photo %}<img class="p" src="{{ hero_photo.data_uri }}" alt="">
-    {% else %}<div class="nophoto">{% if hero_crest %}<div class="disc"><img src="{{ hero_crest }}" alt=""></div>{% endif %}</div>{% endif %}
-  </div>
+  {{ visual(hero_photo, hero_crest, 700, hero_color) }}
   <div class="fade"></div>
   <div class="top"><div class="comp">Fantasy Premier League</div><div class="count">GW{{ plan.gw }}</div></div>
 

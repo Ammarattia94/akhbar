@@ -69,6 +69,7 @@ class Player:
     fixture_ease: float = 0.0
     fixtures: list[Fixture] = field(default_factory=list)
     full_name: str = ""
+    code: int = 0  # FPL photo code
 
     @property
     def available(self) -> bool:
@@ -198,6 +199,7 @@ def analyse(bootstrap: dict, fixtures: list, horizon_gws: int = 4, now: datetime
             id=e["id"],
             name=e["web_name"],
             full_name=f"{e.get('first_name', '')} {e.get('second_name', '')}".strip(),
+            code=int(e.get("code") or 0),
             team=teams[e["team"]],
             team_id=e["team"],
             pos=POS[e["element_type"]],

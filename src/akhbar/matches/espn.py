@@ -47,6 +47,7 @@ class PlayerLine:
     position: str
     starter: bool
     stats: dict[str, float] = field(default_factory=dict)
+    athlete_id: str = ""
 
     def s(self, key: str) -> int:
         return int(self.stats.get(key, 0) or 0)
@@ -147,7 +148,7 @@ def parse_summary(league: str, data: dict) -> Match:
             players.append(PlayerLine(
                 name=p["athlete"].get("displayName", ""), team_id=tid, jersey=str(p.get("jersey", "")),
                 position=(p.get("position") or {}).get("abbreviation", ""), starter=bool(p.get("starter")),
-                stats=stats,
+                stats=stats, athlete_id=str(p["athlete"].get("id", "")),
             ))
     team_stats = {
         str(t["team"]["id"]): {x["name"]: x.get("displayValue", "") for x in t.get("statistics", [])}

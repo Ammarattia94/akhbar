@@ -35,7 +35,7 @@ def _club_info(bootstrap: dict) -> dict[int, dict]:
 
 
 def build(cfg: dict, state: dict, now: datetime, site_dir: Path, run_id: str, force: bool) -> dict | str:
-    from ..matches import photo
+    from ..matches import headshots, photo
     from ..matches.post import logo_uri, render_story
     from ..matches.themes import FPL as T
     from ..render.render import html, render_pages
@@ -76,7 +76,8 @@ def build(cfg: dict, state: dict, now: datetime, site_dir: Path, run_id: str, fo
     photos = {}
     for pl in people:
         club = clubs.get(pl.team_id, {}).get("name", pl.team)
-        photos[pl.id] = photo.find(pl.full_name or pl.name, club)
+        photos[pl.id] = (headshots.fpl(pl.code) or headshots.sportsdb(pl.full_name or pl.name, club)
+                         or photo.find(pl.full_name or pl.name, club))
 
     takes, move_take, body, used_ai = write_fpl_cards(writer_data(p), cfg)
     for c, take in zip(p.cards, takes):

@@ -25,6 +25,8 @@
   .side.buy { border-color: var(--buy); }
   .pic { position: relative; height: 470px; overflow: hidden; }
   .pic img.p { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
+  .pic img.p.cut { object-fit: contain; object-position: 50% 100%; }
+  .pic.glow { background: radial-gradient(360px 360px at 50% 60%, rgba(255,255,255,.16), transparent 70%); }
   .pic .nophoto { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
   .pic .nophoto .disc { width: 260px; height: 260px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 20px 60px rgba(0,0,0,.45); }
   .pic .nophoto .disc img { width: 180px; height: 180px; object-fit: contain; }
@@ -56,8 +58,8 @@
   <div class="pair">
     {% for side, pl in (("sell", plan.move.sell), ("buy", plan.move.buy)) %}
     <div class="side {{ side }}">
-      <div class="pic">
-        {% if photos[pl.id] %}<img class="p" src="{{ photos[pl.id].data_uri }}" alt="">
+      <div class="pic {{ 'glow' if photos[pl.id] and photos[pl.id].kind == 'cutout' else '' }}">
+        {% if photos[pl.id] %}<img class="p {{ 'cut' if photos[pl.id].kind == 'cutout' else '' }}" src="{{ photos[pl.id].data_uri }}" alt="">
         {% else %}<div class="nophoto">{% if crests[pl.id] %}<div class="disc"><img src="{{ crests[pl.id] }}" alt=""></div>{% endif %}</div>{% endif %}
         <div class="tag">{{ side|upper }}</div>
       </div>

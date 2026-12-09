@@ -17,6 +17,7 @@ class MVP:
     reasons: list[str]
     winner_minute: str = ""
     source: str = "model"  # "fpl" = official FPL BPS, "model" = our stats model
+    fpl_code: int = 0      # FPL photo code when the MVP came from FPL
 
 
 def _plural(n: int, word: str) -> str:

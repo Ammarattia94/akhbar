@@ -147,4 +147,5 @@ def pick(match: Match, http: httpx.Client | None = None) -> MVP | None:
         reasons.append(f"{st['defensive_contribution']} defensive actions")
     reasons = reasons[:2] + [f"Top FPL bonus score ({st['bps']} BPS)"]
     return MVP(player=player, points=float(st["bps"]), reasons=reasons,
-               winner_minute=win_goal.minute if scored_winner else "", source="fpl")
+               winner_minute=win_goal.minute if scored_winner else "", source="fpl",
+               fpl_code=int(el.get("code") or 0))

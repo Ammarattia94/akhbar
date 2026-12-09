@@ -1,0 +1,26 @@
+{# Player picture area. Cut-out headshots stand on a club-colour glow; full photos are shown
+   whole (no zoom) over a blurred copy of themselves; no photo -> club crest on a white disc. #}
+{% macro visual_css() %}
+  .pv { position: absolute; left: 0; top: 0; width: 1080px; overflow: hidden; }
+  .pv-glow { position: absolute; inset: 0;
+    background: radial-gradient(620px 600px at 70% 52%, color-mix(in srgb, var(--pv-club) 78%, #000), transparent 72%),
+                repeating-linear-gradient(-55deg, transparent 0 42px, rgba(255,255,255,.035) 42px 46px); }
+  .pv-cut { position: absolute; right: 10px; bottom: 0; height: 86%; width: auto; filter: drop-shadow(0 20px 40px rgba(0,0,0,.45)); }
+  .pv-blur { position: absolute; inset: -60px; background-size: cover; background-position: center; filter: blur(38px) brightness(.5); }
+  .pv-full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 85% 0; }
+  .pv-disc { position: absolute; right: 110px; top: 120px; width: 380px; height: 380px; border-radius: 50%; background: #fff;
+             display: flex; align-items: center; justify-content: center; box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+  .pv-disc img { width: 260px; height: 260px; object-fit: contain; }
+{% endmacro %}
+
+{% macro visual(photo, crest, height, club) %}
+<div class="pv" style="height: {{ height }}px; --pv-club: {{ club or '#3a3f55' }};">
+  {% if photo and photo.kind == "cutout" %}
+    <div class="pv-glow"></div><img class="pv-cut" src="{{ photo.data_uri }}" alt="">
+  {% elif photo %}
+    <div class="pv-blur" style="background-image: url('{{ photo.data_uri }}')"></div><img class="pv-full" src="{{ photo.data_uri }}" alt="">
+  {% else %}
+    <div class="pv-glow"></div>{% if crest %}<div class="pv-disc"><img src="{{ crest }}" alt=""></div>{% endif %}
+  {% endif %}
+</div>
+{% endmacro %}

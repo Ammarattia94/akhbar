@@ -38,20 +38,7 @@
       ]
     }
   ],
-  "matches": [
-    {
-      "id": "uefa.champions:401915283",
-      "status": "posted",
-      "title": "Real Betis 0-0 Como",
-      "at": "2026-12-09T20:03:05.710916+00:00"
-    },
-    {
-      "id": "uefa.champions:401915282",
-      "status": "posted",
-      "title": "Slovan Bratislava 0-3 Shakhtar Donetsk",
-      "at": "2026-12-09T20:03:43.865044+00:00"
-    }
-  ],
+  "matches": [],
   "posts": [
     {
       "slot": "news",

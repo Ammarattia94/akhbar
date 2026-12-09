@@ -1,3 +1,4 @@
+{% from "_visual.html.j2" import visual, visual_css %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -15,7 +16,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 1080px; height: 1350px; overflow: hidden; background: var(--bg); color: var(--text);
                font-family: "Inter", "Segoe UI", "DejaVu Sans", Arial, sans-serif; }
-  .photo { position: absolute; left: 0; top: 0; width: 1080px; height: 930px; overflow: hidden; }
+{{ visual_css() }}
   .photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
   .nophoto { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
              background: radial-gradient(700px 600px at 50% 40%, color-mix(in srgb, var(--mvp) 70%, #000), var(--bg) 75%); }
@@ -62,10 +63,8 @@
 </style>
 </head>
 <body>
-  <div class="photo">
-    {% if photo %}<img src="{{ photo.data_uri }}" alt="">
-    {% else %}<div class="nophoto"><span>{{ mvp.player.jersey or "" }}</span></div>{% endif %}
-  </div>
+  {% if photo %}{{ visual(photo, mvp_logo, 930, mvp_color) }}
+  {% else %}<div class="pv" style="height: 930px"><div class="nophoto"><span>{{ mvp.player.jersey or "" }}</span></div></div>{% endif %}
   <div class="fade"></div>
   {% if t.pattern == "stars" %}
   <div class="pattern stars"><svg viewBox="0 0 1080 420" preserveAspectRatio="none">
