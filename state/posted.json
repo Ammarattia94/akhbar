@@ -92,6 +92,18 @@
       "status": "posted",
       "title": "Liverpool 1-2 FC Porto",
       "at": "2026-12-09T21:59:44.264272+00:00"
+    },
+    {
+      "id": "uefa.champions:401915368",
+      "status": "posted",
+      "title": "Borussia Dortmund 2-1 Internazionale",
+      "at": "2026-12-09T22:03:25.812532+00:00"
+    },
+    {
+      "id": "uefa.champions:401915366",
+      "status": "posted",
+      "title": "PSV Eindhoven 1-1 Atlético Madrid",
+      "at": "2026-12-09T22:03:56.901551+00:00"
     }
   ],
   "fixtures": [
@@ -202,6 +214,18 @@
       "media_id": "18101802443233691",
       "at": "2026-12-09T21:59:44.264272+00:00",
       "summary": "Liverpool 1-2 FC Porto | MVP Borja Sainz"
+    },
+    {
+      "slot": "Champions League",
+      "media_id": "18083513924776801",
+      "at": "2026-12-09T22:03:25.812532+00:00",
+      "summary": "Borussia Dortmund 2-1 Internazionale | MVP Federico Dimarco"
+    },
+    {
+      "slot": "Champions League",
+      "media_id": "17943368157407498",
+      "at": "2026-12-09T22:03:56.901551+00:00",
+      "summary": "PSV Eindhoven 1-1 Atlético Madrid | MVP Ricardo Pepi"
     }
   ]
 }
