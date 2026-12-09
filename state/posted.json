@@ -104,6 +104,12 @@
       "status": "posted",
       "title": "PSV Eindhoven 1-1 Atlético Madrid",
       "at": "2026-12-09T22:03:56.901551+00:00"
+    },
+    {
+      "id": "uefa.champions:401915365",
+      "status": "posted",
+      "title": "VfB Stuttgart 0-1 Lille",
+      "at": "2026-12-09T22:06:40.605567+00:00"
     }
   ],
   "fixtures": [
@@ -226,6 +232,12 @@
       "media_id": "17943368157407498",
       "at": "2026-12-09T22:03:56.901551+00:00",
       "summary": "PSV Eindhoven 1-1 Atlético Madrid | MVP Ricardo Pepi"
+    },
+    {
+      "slot": "Champions League ⚠️ no verified photo for Ayase Ueda",
+      "media_id": "17922217824546396",
+      "at": "2026-12-09T22:06:40.605567+00:00",
+      "summary": "VfB Stuttgart 0-1 Lille | MVP Ayase Ueda"
     }
   ]
 }
