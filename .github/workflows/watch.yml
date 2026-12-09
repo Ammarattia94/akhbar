@@ -1,0 +1,58 @@
+name: Watch for posts
+
+# GitHub's 5-minute schedule is often late or skipped. This watcher stays running (about
+# 5h45m per run) and checks every 2 minutes itself; when something is due it starts the
+# "Post to Instagram" workflow. The hourly schedule only has to restart it, so a late or
+# skipped tick no longer means a missed post. A new watcher waits while one is running.
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: watcher
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-check.txt
+
+      - run: pip install -r requirements-check.txt
+
+      - name: Check every 2 minutes and start a post when one is due
+        env:
+          PYTHONPATH: src
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          end=$((SECONDS + 345 * 60))
+          while [ $SECONDS -lt $end ]; do
+            git pull -q --rebase || true   # latest posted.json, so nothing is posted twice
+            busy=$(gh run list --workflow post.yml --limit 20 --json status \
+                     --jq '[.[] | select(.status != "completed")] | length' || echo 1)
+            if [ "$busy" != "0" ]; then sleep 60; continue; fi
+            out=$(mktemp)
+            GITHUB_OUTPUT=$out python -m akhbar check --slot auto || true
+            if grep -q '^run=true' "$out"; then
+              slot=$(sed -n 's/^slot=//p' "$out")
+              echo "$(date -u +%H:%M) due: $slot -> starting the post workflow"
+              gh workflow run post.yml --ref "${{ github.ref_name }}" -f slot="$slot" -f dry_run=false -f force=false || true
+              sleep 90
+            else
+              sleep 120
+            fi
+          done
