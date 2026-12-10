@@ -3,7 +3,7 @@
 brand:
   name: "Pitch Pulse"
   handle: "@pitchpulse_1994"        # shown on every image; change to your Instagram handle
-  tagline: "Match MVPs, stats & FPL calls"
+  tagline: "Match results, MVPs & stats"
   colors:
     bg: "#0b1020"
     panel: "#141b33"
@@ -92,6 +92,7 @@ fixtures:
   post_after_local: "09:00"     # daily "today's matches" post, Cairo time
 
 fpl:
+  enabled: false                # FPL posts now live on the Fantasy Guru page; true brings the daily post back here
   post_after_utc: "17:00"       # daily FPL buy & sell post goes out at the first check after this time
   horizon_gws: 4                  # how many upcoming gameweeks to analyse
   deadline_window_hours: 48       # inside this window before a deadline -> "Transfer Targets" post

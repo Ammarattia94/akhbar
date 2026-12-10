@@ -22,6 +22,8 @@ def fpl_due(cfg: dict, state: dict, now, timeout: float = 30.0) -> bool:
     today, and a gameweek is coming up (no posts in the off-season)."""
     from datetime import datetime, time, timezone
 
+    if not cfg.get("fpl", {}).get("enabled", True):  # switched off in config.yaml: never due
+        return False
     hh, mm = (int(x) for x in str(cfg.get("fpl", {}).get("post_after_utc", "17:00")).split(":"))
     if now.time() < time(hh, mm):
         return False
