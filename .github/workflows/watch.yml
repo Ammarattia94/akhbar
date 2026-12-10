@@ -45,12 +45,18 @@ jobs:
             busy=$(gh run list --workflow post.yml --limit 20 --json status \
                      --jq '[.[] | select(.status != "completed")] | length' || echo 1)
             if [ "$busy" != "0" ]; then sleep 60; continue; fi
+            # after repeated failures the page is on hold (state/retry.json): start nothing until the hold runs out
+            gate=$(mktemp)
+            GITHUB_OUTPUT=$gate python scripts/failure_alert.py gate > /dev/null || true
+            if grep -q '^hold=true' "$gate"; then sleep 120; continue; fi
             out=$(mktemp)
             GITHUB_OUTPUT=$out python -m akhbar check --slot auto || true
             if grep -q '^run=true' "$out"; then
               slot=$(sed -n 's/^slot=//p' "$out")
               echo "$(date -u +%H:%M) due: $slot -> starting the post workflow"
-              gh workflow run post.yml --ref "${{ github.ref_name }}" -f slot="$slot" -f dry_run=false -f force=false || true
+              # slot=auto, not "$slot": the run then checks state/posted.json again itself. Asked for by name, "fixtures"
+              # is built without that check, so a scheduled run that got in first would see the post go out twice.
+              gh workflow run post.yml --ref "${{ github.ref_name }}" -f slot=auto -f dry_run=false -f force=false || true
               sleep 90
             else
               sleep 120
