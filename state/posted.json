@@ -116,6 +116,10 @@
     {
       "date": "2026-12-09",
       "games": 10
+    },
+    {
+      "date": "2026-12-11",
+      "games": 1
     }
   ],
   "posts": [
@@ -250,6 +254,12 @@
       "media_id": "17920467147540203",
       "at": "2026-12-09T22:18:02.788200+00:00",
       "summary": "VfB Stuttgart 0-1 Lille | MVP Ayase Ueda"
+    },
+    {
+      "slot": "Today's matches",
+      "media_id": "17924708442242659",
+      "at": "2026-12-11T07:03:14.247501+00:00",
+      "summary": "Today's matches: 1 games"
     }
   ]
 }
