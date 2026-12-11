@@ -110,6 +110,12 @@
       "status": "posted",
       "title": "VfB Stuttgart 0-1 Lille",
       "at": "2026-12-09T22:18:02.788200+00:00"
+    },
+    {
+      "id": "ht:esp.1:401882773",
+      "status": "posted",
+      "title": "HT Elche 0-0 Sevilla",
+      "at": "2026-12-11T20:53:06.008898+00:00"
     }
   ],
   "fixtures": [
@@ -260,6 +266,12 @@
       "media_id": "17924708442242659",
       "at": "2026-12-11T07:03:14.247501+00:00",
       "summary": "Today's matches: 1 games"
+    },
+    {
+      "slot": "La Liga · Half time",
+      "media_id": "18117095024223160",
+      "at": "2026-12-11T20:53:06.008898+00:00",
+      "summary": "HT Elche 0-0 Sevilla"
     }
   ]
 }
