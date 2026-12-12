@@ -206,6 +206,12 @@
       "status": "posted",
       "title": "Manchester City 3-3 Chelsea",
       "at": "2026-12-12T19:42:20.645296+00:00"
+    },
+    {
+      "id": "ht:esp.1:401882775",
+      "status": "posted",
+      "title": "HT Real Betis 0-1 Racing Santander",
+      "at": "2026-12-12T20:54:38.881542+00:00"
     }
   ],
   "fixtures": [
@@ -571,6 +577,12 @@
       "media_id": "18025353599957896",
       "at": "2026-12-12T19:42:20.645296+00:00",
       "summary": "Manchester City 3-3 Chelsea | MVP Morgan Rogers"
+    },
+    {
+      "slot": "La Liga · Half time",
+      "media_id": "17904344592611284",
+      "at": "2026-12-12T20:54:38.881542+00:00",
+      "summary": "HT Real Betis 0-1 Racing Santander"
     }
   ]
 }
