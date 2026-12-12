@@ -134,6 +134,18 @@
       "status": "posted",
       "title": "Levante 3-3 Alavés",
       "at": "2026-12-12T15:08:56.088641+00:00"
+    },
+    {
+      "id": "ht:eng.1:401878744",
+      "status": "posted",
+      "title": "HT Ipswich Town 0-3 Newcastle United",
+      "at": "2026-12-12T15:51:15.909363+00:00"
+    },
+    {
+      "id": "ht:eng.1:401878743",
+      "status": "posted",
+      "title": "HT Liverpool 0-0 Leeds United",
+      "at": "2026-12-12T15:51:57.730016+00:00"
     }
   ],
   "fixtures": [
@@ -427,6 +439,18 @@
       "media_id": "18045657452698602",
       "at": "2026-12-12T15:08:56.088641+00:00",
       "summary": "Levante 3-3 Alavés | MVP Petar Ratkov"
+    },
+    {
+      "slot": "Premier League · Half time",
+      "media_id": "18120633893120109",
+      "at": "2026-12-12T15:51:15.909363+00:00",
+      "summary": "HT Ipswich Town 0-3 Newcastle United"
+    },
+    {
+      "slot": "Premier League · Half time",
+      "media_id": "17906901699674588",
+      "at": "2026-12-12T15:51:57.730016+00:00",
+      "summary": "HT Liverpool 0-0 Leeds United"
     }
   ]
 }
