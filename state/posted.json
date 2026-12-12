@@ -152,6 +152,12 @@
       "status": "posted",
       "title": "HT Fulham 0-2 Brentford",
       "at": "2026-12-12T15:55:02.421278+00:00"
+    },
+    {
+      "id": "ht:esp.1:401882767",
+      "status": "posted",
+      "title": "HT Villarreal 1-0 Rayo Vallecano",
+      "at": "2026-12-12T16:05:40.808861+00:00"
     }
   ],
   "fixtures": [
@@ -463,6 +469,12 @@
       "media_id": "18132592841482004",
       "at": "2026-12-12T15:55:02.421278+00:00",
       "summary": "HT Fulham 0-2 Brentford"
+    },
+    {
+      "slot": "La Liga · Half time",
+      "media_id": "18130364989900377",
+      "at": "2026-12-12T16:05:40.808861+00:00",
+      "summary": "HT Villarreal 1-0 Rayo Vallecano"
     }
   ]
 }
