@@ -340,6 +340,20 @@ def cmd_check(args) -> int:
     return 0
 
 
+def cmd_stats(args) -> int:
+    """Followers and post numbers -> state/stats.json and state/growth.json (read by the dashboard). See igstats.py."""
+    from . import igstats
+    from .config import STATE_PATH
+
+    if not (os.environ.get("IG_USER_ID") and os.environ.get("IG_ACCESS_TOKEN")):
+        print("::notice::Instagram secrets are not set yet.")
+        return 0
+    # the kind of post is its slot: "Champions League", "La Liga · Half time", "Today's matches", "news" ...
+    posts = [{**p, "kind": str(p.get("slot") or "post").split(" ⚠️")[0].strip()} for p in load_state().get("posts") or []]
+    print(igstats.collect(_instagram(), posts, STATE_PATH.parent, tz=load_config().get("display", {}).get("timezone", "Africa/Cairo")))
+    return 0
+
+
 def cmd_check_token(args) -> int:
     info = _instagram().check()
     log.info("token OK for @%s (%s)", info.get("username"), info.get("id"))
@@ -374,6 +388,9 @@ def main(argv: list[str] | None = None) -> int:
 
     c = sub.add_parser("check-token", help="check the Instagram token")
     c.set_defaults(func=cmd_check_token)
+
+    s = sub.add_parser("stats", help="read followers and post numbers for the dashboard (never posts)")
+    s.set_defaults(func=cmd_stats)
 
     args = p.parse_args(argv)
     return args.func(args)
