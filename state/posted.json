@@ -200,6 +200,12 @@
       "status": "posted",
       "title": "Málaga 0-6 Barcelona",
       "at": "2026-12-12T19:28:27.019196+00:00"
+    },
+    {
+      "id": "eng.1:401878742",
+      "status": "posted",
+      "title": "Manchester City 3-3 Chelsea",
+      "at": "2026-12-12T19:42:20.645296+00:00"
     }
   ],
   "fixtures": [
@@ -559,6 +565,12 @@
       "media_id": "18135771691696829",
       "at": "2026-12-12T19:28:27.019196+00:00",
       "summary": "Málaga 0-6 Barcelona | MVP Fermín López"
+    },
+    {
+      "slot": "Premier League",
+      "media_id": "18025353599957896",
+      "at": "2026-12-12T19:42:20.645296+00:00",
+      "summary": "Manchester City 3-3 Chelsea | MVP Morgan Rogers"
     }
   ]
 }
