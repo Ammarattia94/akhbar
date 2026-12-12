@@ -182,6 +182,18 @@
       "status": "posted",
       "title": "Villarreal 2-0 Rayo Vallecano",
       "at": "2026-12-12T17:11:45.781589+00:00"
+    },
+    {
+      "id": "ht:eng.1:401878742",
+      "status": "posted",
+      "title": "HT Manchester City 0-1 Chelsea",
+      "at": "2026-12-12T18:25:58.648800+00:00"
+    },
+    {
+      "id": "ht:esp.1:401882770",
+      "status": "posted",
+      "title": "HT Málaga 0-3 Barcelona",
+      "at": "2026-12-12T18:26:35.488425+00:00"
     }
   ],
   "fixtures": [
@@ -523,6 +535,18 @@
       "media_id": "18133017262882431",
       "at": "2026-12-12T17:11:45.781589+00:00",
       "summary": "Villarreal 2-0 Rayo Vallecano | MVP Nicolas Pépé"
+    },
+    {
+      "slot": "Premier League · Half time",
+      "media_id": "18079683539777444",
+      "at": "2026-12-12T18:25:58.648800+00:00",
+      "summary": "HT Manchester City 0-1 Chelsea"
+    },
+    {
+      "slot": "La Liga · Half time",
+      "media_id": "18004558665045067",
+      "at": "2026-12-12T18:26:35.488425+00:00",
+      "summary": "HT Málaga 0-3 Barcelona"
     }
   ]
 }
