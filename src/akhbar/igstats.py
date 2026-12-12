@@ -117,7 +117,9 @@ def collect(ig, posts: list[dict], state_dir: Path, now: datetime | None = None,
     now = now or datetime.now(timezone.utc)
     today = now.astimezone(ZoneInfo(tz)).date().isoformat()
     stats_path, growth_path = state_dir / "stats.json", state_dir / "growth.json"
-    old = _load(stats_path).get("posts", {})
+    before_run = _load(stats_path)
+    old = before_run.get("posts", {})
+    gone = set(before_run.get("gone", []))     # deleted on Instagram: not asked for again (saves the hourly limit)
     growth = _load(growth_path)
     days = {row["date"]: row for row in growth.get("days", []) if row.get("date")}
     reader, limited, read, failed = Reader(ig), False, 0, 0
@@ -136,7 +138,7 @@ def collect(ig, posts: list[dict], state_dir: Path, now: datetime | None = None,
     out: dict[str, dict] = {}
     for p in sorted(posts, key=lambda p: str(p.get("at", "")), reverse=True):     # newest first: they matter most
         mid, at = str(p.get("media_id") or ""), _when(p.get("at", ""))
-        if not mid or not at or now - at > timedelta(days=KEEP_DAYS):
+        if not mid or not at or now - at > timedelta(days=KEEP_DAYS) or mid in gone:
             continue
         row = {k: p[k] for k in ("kind", "at", "summary", "theme") if p.get(k)}
         before = old.get(mid, {})
@@ -153,13 +155,17 @@ def collect(ig, posts: list[dict], state_dir: Path, now: datetime | None = None,
             log.warning("Instagram's limit reached after %d posts; the rest keep their last numbers: %s", read, exc)
             if before:
                 out[mid] = {**before, **row}
-        except Exception as exc:                # a deleted post, or Instagram is busy: keep the last numbers
-            failed += 1
+        except Exception as exc:
+            if "does not exist" in str(exc):     # deleted on Instagram: remembered and skipped from now on
+                gone.add(mid)
+                continue
+            failed += 1                         # Instagram is busy: keep the last numbers
             log.warning("stats for %s (%s) failed: %s", p.get("kind"), mid, exc)
             if before:
-                out[mid] = {**before, **row, "gone": True}
+                out[mid] = {**before, **row}
 
-    _save(stats_path, {"updated": _stamp(now), "posts": out})
+    listed = {str(p.get("media_id")) for p in posts if _when(p.get("at", "")) and now - _when(p["at"]) <= timedelta(days=KEEP_DAYS)}
+    _save(stats_path, {"updated": _stamp(now), "posts": out, "gone": sorted(gone & listed)})
     rows = sorted(days.values(), key=lambda r: r["date"])[-GROWTH_DAYS:]
     if rows:
         _save(growth_path, {"updated": _stamp(now), "days": rows})

@@ -74,6 +74,21 @@ def test_one_row_a_day_older_posts_once_a_day_and_nothing_older_than_two_weeks(t
     assert len(days) == igstats.GROWTH_DAYS and days[-1]["date"] == "2026-12-12"
 
 
+def test_a_deleted_post_is_remembered_and_not_asked_for_again(tmp_path):
+    class Deleted(FakeIG):
+        def _call(self, method, path, **params):
+            if path.startswith("101"):
+                self.calls.append(path)
+                raise RuntimeError(f"GET {path} -> 400: Unsupported get request. Object with ID '{path}' does not exist")
+            return super()._call(method, path, **params)
+    line = igstats.collect(Deleted(insights=False), posts(0, 1), tmp_path, now=NOW)
+    data = read(tmp_path, "stats.json")
+    assert set(data["posts"]) == {"100"} and data["gone"] == ["101"] and "0 failed" in line
+    ig = Deleted(insights=False)
+    igstats.collect(ig, posts(0, 1), tmp_path, now=NOW + timedelta(hours=3))
+    assert "101" not in ig.calls and read(tmp_path, "stats.json")["gone"] == ["101"]
+
+
 def test_it_stops_at_instagrams_limit_and_keeps_the_last_numbers(tmp_path):
     record = posts(0, 1, 2)
     igstats.collect(FakeIG(insights=False), record, tmp_path, now=NOW)
