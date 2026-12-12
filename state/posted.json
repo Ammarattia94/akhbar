@@ -212,6 +212,12 @@
       "status": "posted",
       "title": "HT Real Betis 0-1 Racing Santander",
       "at": "2026-12-12T20:54:38.881542+00:00"
+    },
+    {
+      "id": "esp.1:401882775",
+      "status": "posted",
+      "title": "Real Betis 1-1 Racing Santander",
+      "at": "2026-12-12T21:59:37.457641+00:00"
     }
   ],
   "fixtures": [
@@ -583,6 +589,12 @@
       "media_id": "17904344592611284",
       "at": "2026-12-12T20:54:38.881542+00:00",
       "summary": "HT Real Betis 0-1 Racing Santander"
+    },
+    {
+      "slot": "La Liga",
+      "media_id": "17962605267329922",
+      "at": "2026-12-12T21:59:37.457641+00:00",
+      "summary": "Real Betis 1-1 Racing Santander | MVP Yassir Zabiri"
     }
   ]
 }
