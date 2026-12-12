@@ -146,6 +146,12 @@
       "status": "posted",
       "title": "HT Liverpool 0-0 Leeds United",
       "at": "2026-12-12T15:51:57.730016+00:00"
+    },
+    {
+      "id": "ht:eng.1:401879206",
+      "status": "posted",
+      "title": "HT Fulham 0-2 Brentford",
+      "at": "2026-12-12T15:55:02.421278+00:00"
     }
   ],
   "fixtures": [
@@ -451,6 +457,12 @@
       "media_id": "17906901699674588",
       "at": "2026-12-12T15:51:57.730016+00:00",
       "summary": "HT Liverpool 0-0 Leeds United"
+    },
+    {
+      "slot": "Premier League · Half time",
+      "media_id": "18132592841482004",
+      "at": "2026-12-12T15:55:02.421278+00:00",
+      "summary": "HT Fulham 0-2 Brentford"
     }
   ]
 }
