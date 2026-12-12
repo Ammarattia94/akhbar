@@ -287,3 +287,188 @@ def fixtures_on(day, tz, leagues: list[str] | None = None) -> list[Fixture]:
     order = {lg: i for i, lg in enumerate(leagues or LEAGUES)}
     out.sort(key=lambda f: (order.get(f.league, 99), f.kickoff, f.home.name))
     return out
+
+
+# ---- season leaders: top scorers and top assists ------------------------------------------
+@dataclass
+class Leader:
+    athlete_id: str
+    name: str
+    team: str
+    team_logo: str
+    team_color: str
+    value: int         # goals in the scorers table, assists in the assists table
+    matches: int = 0
+    goals: int = 0
+    assists: int = 0
+    rank: int = 0      # 1, 2, 2, 4: players level on the number share a rank
+
+
+@dataclass
+class LeaderBoard:
+    league: str
+    league_name: str
+    season: str                 # "2026/27"
+    scorers: list[Leader]
+    assists: list[Leader]
+
+
+def _season_label(season: dict) -> str:
+    import re
+
+    m = re.match(r"(\d{4})-(\d{2})\b", season.get("displayName") or "")
+    if m:
+        return f"{m.group(1)}/{m.group(2)}"
+    return str(season.get("year") or "")
+
+
+def _leaders(stat: dict, other: str) -> list[Leader]:
+    """One ESPN leader list, best first. Level on the number: more of the other stat (assists for
+    scorers, goals for assist makers), then fewer games, then name."""
+    import re
+
+    out = []
+    for entry in stat.get("leaders") or []:
+        a = entry.get("athlete") or {}
+        t = a.get("team") or {}
+        value = int(entry.get("value") or 0)
+        if value <= 0 or not a.get("displayName"):
+            continue
+        nums = {k: int(v) for k, v in re.findall(r"\b([MGA]):\s*(\d+)", entry.get("shortDisplayValue") or "")}
+        out.append(Leader(
+            athlete_id=str(a.get("id") or ""), name=a["displayName"],
+            team=t.get("displayName") or t.get("name") or "",
+            team_logo=((t.get("logos") or [{}])[0].get("href") or ""),
+            team_color="#" + (t.get("color") or "333333"),
+            value=value, matches=nums.get("M", 0), goals=nums.get("G", 0), assists=nums.get("A", 0),
+        ))
+    out.sort(key=lambda p: (-p.value, -getattr(p, other), p.matches or 999, p.name))
+    for i, p in enumerate(out):
+        p.rank = out[i - 1].rank if i and out[i - 1].value == p.value else i + 1
+    return out
+
+
+def parse_leaders(league: str, data: dict) -> LeaderBoard:
+    stats = {s.get("name"): s for s in data.get("stats") or []}
+    return LeaderBoard(
+        league=league, league_name=LEAGUES.get(league, (data.get("league") or {}).get("abbreviation") or league),
+        season=_season_label(data.get("season") or {}),
+        scorers=_leaders(stats.get("goalsLeaders") or {}, "assists"),
+        assists=_leaders(stats.get("assistsLeaders") or {}, "goals"),
+    )
+
+
+def league_leaders(league: str, tries: int = 3) -> LeaderBoard | None:
+    """This season's top scorers and assist makers, or None if ESPN cannot be read."""
+    import time
+
+    with _client() as http:
+        for n in range(tries):
+            try:
+                r = http.get(f"{BASE}/{league}/statistics")
+                r.raise_for_status()
+                return parse_leaders(league, r.json())
+            except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+                log.warning("ESPN leaders %s failed (try %d): %s", league, n + 1, exc)
+                if n + 1 < tries:
+                    time.sleep(2 * (n + 1))
+    return None
+
+
+# ---- league table -------------------------------------------------------------------------
+STANDINGS = "https://site.api.espn.com/apis/v2/sports/soccer"
+ZONE_NAMES = {
+    "qualifies for round of 16": "Round of 16",
+    "knockout phase playoffs - seeded": "Play-offs (seeded)",
+    "knockout phase playoffs - unseeded": "Play-offs (unseeded)",
+    "conference league qualifying": "Conference League",
+    "champions league qualifying": "Champions League qualifying",
+}
+
+
+@dataclass
+class TableRow:
+    rank: int
+    team_id: str
+    name: str
+    short: str          # "Man City", "Brighton": fits a table row
+    logo: str
+    played: int = 0
+    wins: int = 0
+    draws: int = 0
+    losses: int = 0
+    gd: int = 0
+    points: int = 0
+    zone: str = ""      # "Champions League", "Relegation", ... ("" = mid-table)
+    zone_color: str = ""
+    move: int | None = None   # places gained (+) or lost (-) since our last table post; None = no earlier post
+
+
+@dataclass
+class Table:
+    league: str
+    league_name: str
+    season: str
+    rows: list[TableRow]
+
+    @property
+    def matchday(self) -> int:
+        """Games most clubs have played (a few may be one ahead or behind)."""
+        played = [r.played for r in self.rows]
+        return max(set(played), key=lambda n: (played.count(n), n)) if played else 0
+
+
+def _zone_color(text: str) -> str:
+    import re
+
+    text = "#" + (text or "").lstrip("#")
+    return text if re.fullmatch(r"#[0-9a-fA-F]{6}", text) else ""
+
+
+def parse_table(league: str, data: dict) -> Table | None:
+    """The single league table of a competition, or None when there is none (cup, groups)."""
+    groups = [c for c in data.get("children") or [] if (c.get("standings") or {}).get("entries")]
+    if len(groups) != 1:
+        return None
+    st = groups[0]["standings"]
+    rows = []
+    for n, e in enumerate(st["entries"], start=1):
+        t = e.get("team") or {}
+        s = {x.get("name"): x.get("value") or 0 for x in e.get("stats") or []}
+        note = e.get("note") or {}
+        zone = (note.get("description") or "").strip()
+        rows.append(TableRow(
+            rank=int(s.get("rank") or n), team_id=str(t.get("id") or ""), name=t.get("displayName") or "",
+            short=t.get("shortDisplayName") or t.get("displayName") or "",
+            logo=((t.get("logos") or [{}])[0].get("href") or ""),
+            played=int(s.get("gamesPlayed", 0)), wins=int(s.get("wins", 0)), draws=int(s.get("ties", 0)),
+            losses=int(s.get("losses", 0)), gd=int(s.get("pointDifferential", 0)), points=int(s.get("points", 0)),
+            zone=ZONE_NAMES.get(zone.lower(), zone), zone_color=_zone_color(note.get("color", "")),
+        ))
+    rows.sort(key=lambda r: r.rank)
+    # a zone is a block of places: ESPN sometimes marks one stray mid-table club, which is dropped
+    marked = [bool(r.zone) for r in rows]
+    for i, r in enumerate(rows):
+        alone = not (i and marked[i - 1]) and not (i + 1 < len(rows) and marked[i + 1])
+        if r.zone and alone and 0 < i < len(rows) - 1:
+            r.zone = r.zone_color = ""
+    return Table(league=league, league_name=LEAGUES.get(league, data.get("name") or league),
+                 season=_season_label({"displayName": st.get("seasonDisplayName") or "", "year": st.get("season")}),
+                 rows=rows)
+
+
+def league_table(league: str, tries: int = 3) -> Table | None:
+    """The current table, or None if ESPN cannot be read or the competition has no single table."""
+    import time
+
+    with _client() as http:
+        for n in range(tries):
+            try:
+                r = http.get(f"{STANDINGS}/{league}/standings")
+                r.raise_for_status()
+                return parse_table(league, r.json())
+            except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+                log.warning("ESPN table %s failed (try %d): %s", league, n + 1, exc)
+                if n + 1 < tries:
+                    time.sleep(2 * (n + 1))
+    return None

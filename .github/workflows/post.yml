@@ -5,8 +5,9 @@ run-name: ${{ inputs.attempt > 1 && format('Post to Instagram (automatic retry, 
 on:
   schedule:
     # Every 5 minutes from 07:00 to 01:59 UTC. Each run first does a quick check and only builds
-    # when something is due: a half-time or full-time match post, today's matches (07:00 UTC)
-    # or the daily FPL post (17:00 UTC).
+    # when something is due: a half-time or full-time match post, today's matches (07:00 UTC),
+    # the daily FPL post (17:00 UTC), a league table the morning after a round (08:00 UTC)
+    # or the weekly top scorers & assists post (Tuesday, 11:00 UTC).
     - cron: "*/5 7-23 * * *"
     - cron: "*/5 0-1 * * *"
   workflow_dispatch:
@@ -14,14 +15,14 @@ on:
       slot:
         description: "What to post"
         type: choice
-        options: [auto, matches, fpl, fixtures, news]
+        options: [auto, matches, fpl, fixtures, tables, leaders, news]
         default: auto
       dry_run:
         description: "Dry run: build the images but do not post (download them from the run's artifacts)"
         type: boolean
         default: true
       force:
-        description: "FPL: post even if an FPL post already went out today"
+        description: "FPL: post even if an FPL post already went out today. Tables and leaders: show every competition, changed or not"
         type: boolean
         default: false
       attempt:
@@ -127,6 +128,9 @@ jobs:
         env:
           PYTHONPATH: src
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # the top scorers post says on Telegram when it waits for a player's photo
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         # building posts nothing, so one more try after a short wait is safe
         run: |
           python -m akhbar build --slot "${{ needs.check.outputs.slot }}" --run-id "${{ github.run_id }}" ${{ inputs.force && '--force' || '' }} || {
@@ -146,7 +150,7 @@ jobs:
           IN_ATTEMPT: ${{ inputs.attempt }}
         run: python scripts/failure_alert.py nothing-left || true
 
-      - name: Remember matches that could not be built
+      - name: Remember matches that could not be built (and a table or top scorers post with nothing new)
         if: steps.build.outputs.state_changed == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run)
         run: |
           git config user.name "akhbar-bot"

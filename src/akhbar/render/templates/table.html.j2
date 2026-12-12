@@ -1,0 +1,90 @@
+{% import "_poster.html.j2" as ps %}
+{% set n = rows|length %}
+{% set rh = (776 / (n if n > 9 else 10))|int %}
+{% set big = rh >= 72 %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+{{ ps.fonts() }}
+<style>
+  :root { --bg: {{ p.bg }}; --ink: {{ p.ink }}; --hot: {{ p.hot }}; --hot-ink: {{ p.hot_ink }}; --dots: {{ p.hot }};
+          --up: #22d37f; --down: #ff5570; }
+{{ ps.css() }}
+  .title { position: absolute; z-index: 2; left: 44px; top: 112px; font-family: "Anton", Impact, sans-serif; text-transform: uppercase; line-height: .86; }
+  .title .first { display: block; font-size: 112px; color: transparent; -webkit-text-stroke: 3px var(--ink); }
+  .title .last { display: block; font-size: 168px; }
+  .sticker { right: 56px; top: 176px; transform: rotate(4deg); text-align: center; }
+  .sticker b { font-size: 74px; }
+  .sticker span { font-size: 24px; }
+
+  .cols, .row { display: grid; grid-template-columns: 58px 70px {{ 58 if big else 50 }}px 1fr 60px 52px 52px 52px 78px 104px; align-items: center; column-gap: 10px; }
+  .cols { position: absolute; z-index: 6; left: 44px; right: 44px; top: 388px; height: 40px; padding: 0 12px 0 20px;
+          font-weight: 900; font-size: 22px; letter-spacing: 2px; opacity: .7; text-align: center; }
+  .cols .club { text-align: left; grid-column: 1 / 5; }
+  .list { position: absolute; z-index: 6; left: 44px; right: 44px; top: 430px; }
+  .row { height: {{ rh }}px; padding: 0 12px 0 20px; position: relative; text-align: center;
+         border-bottom: 2px solid color-mix(in srgb, var(--ink) 16%, transparent); }
+  .row .zone { position: absolute; left: 0; top: 5px; bottom: 5px; width: 9px; }
+  .row .rk { font-family: "Anton", Impact, sans-serif; font-size: {{ 44 if big else 36 }}px; line-height: 1; }
+  .row img { width: {{ 58 if big else 50 }}px; height: {{ 58 if big else 50 }}px; object-fit: contain; background: #fff; border-radius: 50%; padding: 7px; }
+  .row .init { width: 50px; }
+  .row .who { min-width: 0; text-align: left; padding-left: 6px; }
+  .row .nm { font-weight: 900; font-size: {{ 40 if big else 34 }}px; line-height: 1; text-transform: uppercase; white-space: nowrap; display: inline-block; }
+  .row .s { font-weight: 800; font-size: {{ 32 if big else 28 }}px; opacity: .8; }
+  .row .gd { font-weight: 800; font-size: {{ 32 if big else 28 }}px; }
+  .row .pts { font-family: "Anton", Impact, sans-serif; font-size: {{ 52 if big else 42 }}px; line-height: 1; color: var(--hot); }
+  /* the club on top of the table */
+  .row.top { background: var(--ink); color: var(--bg); border-bottom-color: transparent; }
+  .row.top .pts { color: var(--bg); }
+  .row.top .s { opacity: .75; }
+
+  /* places gained or lost since the last table */
+  .mv { display: flex; align-items: center; justify-content: center; gap: 5px; font-weight: 900; font-size: {{ 28 if big else 24 }}px; }
+  .mv i { width: 0; height: 0; border-left: 9px solid transparent; border-right: 9px solid transparent; }
+  .mv.up { color: var(--up); } .mv.up i { border-bottom: 14px solid var(--up); }
+  .mv.down { color: var(--down); } .mv.down i { border-top: 14px solid var(--down); }
+  .mv.same { opacity: .35; }
+  .mv.same i { border: 0; width: 16px; height: 4px; background: currentColor; }
+  .row.top .mv.up { color: #0a9d58; } .row.top .mv.up i { border-bottom-color: #0a9d58; }
+  .row.top .mv.down { color: #d81e45; } .row.top .mv.down i { border-top-color: #d81e45; }
+
+  .legend { position: absolute; z-index: 6; left: 44px; right: 44px; top: 1226px; display: flex; flex-wrap: wrap; gap: 6px 26px;
+            font-weight: 800; font-size: 22px; letter-spacing: 1.5px; text-transform: uppercase; }
+  .legend span { display: flex; align-items: center; gap: 9px; opacity: .9; }
+  .legend i { width: 18px; height: 18px; display: inline-block; }
+</style>
+</head>
+<body>
+  <div class="dots"></div>
+  <div class="head"><span class="comp">{{ label }}</span><span class="date">{{ date }}</span></div>
+  <div class="title"><span class="first">League</span><span class="last">Table</span></div>
+  <div class="sticker"><b>MATCHDAY {{ matchday }}</b><span>PLACES {{ first }}–{{ last }}</span></div>
+
+  <div class="cols"><div class="club">CLUB</div><div>P</div><div>W</div><div>D</div><div>L</div><div>GD</div><div>PTS</div></div>
+  <div class="list">
+    {% for r in rows %}
+    <div class="row{{ ' top' if lead and loop.first else '' }}">
+      {% if r.zone_color %}<div class="zone" style="background: {{ r.zone_color }}"></div>{% endif %}
+      <div class="rk">{{ r.rank }}</div>
+      {% if r.move is none %}<div></div>
+      {% elif r.move > 0 %}<div class="mv up"><i></i>{{ r.move }}</div>
+      {% elif r.move < 0 %}<div class="mv down"><i></i>{{ -r.move }}</div>
+      {% else %}<div class="mv same"><i></i></div>{% endif %}
+      {% if logos[r.team_id] %}<img src="{{ logos[r.team_id] }}" alt="">{% else %}<div class="init"></div>{% endif %}
+      <div class="who"><div class="nm" data-fit="22" data-max="{{ 300 if big else 310 }}">{{ r.short }}</div></div>
+      <div class="s">{{ r.played }}</div><div class="s">{{ r.wins }}</div><div class="s">{{ r.draws }}</div><div class="s">{{ r.losses }}</div>
+      <div class="gd">{{ '+' if r.gd > 0 else '' }}{{ r.gd }}</div>
+      <div class="pts">{{ r.points }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="legend">
+    {% for name, color in zones %}<span>{% if color %}<i style="background: {{ color }}"></i>{% endif %}{{ name }}</span>{% endfor %}
+  </div>
+
+  <div class="foot">{% if more %}<span class="sw">SWIPE →</span>{% else %}<span></span>{% endif %}<b>{{ brand.handle }}</b></div>
+  {{ ps.grain() }}
+{{ ps.fit_script(1000) }}
+</body>
+</html>

@@ -6,7 +6,7 @@ import respx
 
 from akhbar.fpl.analysis import analyse
 from akhbar.fpl.picks import plan, writer_data
-from akhbar.matches import fpl_mvp, mvp, pipeline, teamnames
+from akhbar.matches import espn, fpl_mvp, mvp, pipeline, teamnames
 from akhbar.matches.espn import parse_summary
 from akhbar.matches.post import scorer_lines, stat_rows
 from akhbar.publish.instagram import Instagram
@@ -378,3 +378,246 @@ def test_mvp_tie_goes_to_the_winning_team():
     # Guirassy 4 + 0.5 + 1 (winner) = 5.5; Dimarco 4 + 1.5 = 5.5
     assert mvp.points(m, m.players[0]) == mvp.points(m, m.players[1])
     assert mvp.pick(m).player.name == "Serhou Guirassy"
+
+
+# ---- top scorers & assists ----------------------------------------------------------------
+def _leader(id, name, value, short, team="Club"):
+    return {"value": float(value), "shortDisplayValue": short,
+            "athlete": {"id": str(id), "displayName": name,
+                        "team": {"displayName": team, "color": "112233", "logos": [{"href": f"https://img.example/{team}.png"}]}}}
+
+
+def _stats(goals, assists=()):
+    return {"season": {"year": 2026, "displayName": "2026-27 English Premier League"},
+            "stats": [{"name": "goalsLeaders", "leaders": list(goals)}, {"name": "assistsLeaders", "leaders": list(assists)}]}
+
+
+def test_leaders_level_on_goals_share_a_rank_and_assists_break_the_tie():
+    data = _stats([
+        _leader(1, "Slow Starter", 7, "M: 14, G: 7: A: 0"),
+        _leader(2, "Top Man", 12, "M: 14, G: 12: A: 1"),
+        _leader(3, "Provider Too", 7, "M: 14, G: 7: A: 4"),
+        _leader(4, "Sixth Man", 5, "M: 10, G: 5: A: 0"),
+        _leader(5, "No Goals", 0, "M: 3, G: 0: A: 0"),
+    ])
+    board = espn.parse_leaders("eng.1", data)
+    assert board.season == "2026/27" and board.league_name == "Premier League"
+    assert [(p.name, p.rank) for p in board.scorers] == [
+        ("Top Man", 1), ("Provider Too", 2), ("Slow Starter", 2), ("Sixth Man", 4)]
+    assert (board.scorers[0].matches, board.scorers[0].assists, board.scorers[0].team) == (14, 1, "Club")
+    assert board.assists == []
+
+
+def test_leaders_slide_says_how_many_more_are_level_with_the_last_row():
+    from akhbar.matches import leaders
+
+    board = espn.parse_leaders("eng.1", _stats(
+        [_leader(i, f"Player {i}", 9 if i == 1 else 6, "M: 10, G: 6: A: 0") for i in range(1, 8)]))
+    shown, level = leaders.top(board.scorers, 5)
+    assert len(shown) == 5 and level == 2
+    assert leaders.top(board.scorers, 7) == (board.scorers, 0)
+
+
+def test_leaders_post_is_due_once_on_its_weekday_after_the_time():
+    from akhbar.matches import leaders
+
+    cfg = {"display": {"timezone": "Africa/Cairo"}, "leaders": {"days": ["tue"], "post_after_local": "13:00"}}
+    state = empty_state()
+    tuesday = datetime(2026, 12, 15, 11, 5, tzinfo=timezone.utc)                              # 13:05 Cairo
+    assert not leaders.due(cfg, state, datetime(2026, 12, 14, 11, 5, tzinfo=timezone.utc))    # Monday
+    assert not leaders.due(cfg, state, datetime(2026, 12, 15, 10, 30, tzinfo=timezone.utc))   # 12:30 Cairo
+    assert leaders.due(cfg, state, tuesday)
+    assert not leaders.due({**cfg, "leaders": {"enabled": False}}, state, tuesday)
+    apply_update(state, {"leaders": [{"date": "2026-12-15", "sig": {"eng.1": "abc"}}]}, {"at": "x"})
+    assert not leaders.due(cfg, state, tuesday)
+    assert leaders.last_signatures(state) == {"eng.1": "abc"}
+
+
+def test_leaders_nothing_new_is_remembered_and_an_unreadable_espn_is_tried_again_after_an_hour():
+    from datetime import timedelta
+
+    from akhbar.matches import leaders
+
+    cfg = {"display": {"timezone": "Africa/Cairo"}, "leaders": {"days": ["tue"]}}
+    tuesday = datetime(2026, 12, 15, 11, 5, tzinfo=timezone.utc)
+    state = empty_state()
+    assert leaders.mark_checked(state, cfg, tuesday - timedelta(days=1), "x") == (False, False)  # not a posting day
+    assert leaders.mark_checked(state, cfg, tuesday, leaders.NO_ESPN) == (True, False)
+    assert not leaders.due(cfg, state, tuesday + timedelta(minutes=30))
+    assert leaders.due(cfg, state, tuesday + timedelta(minutes=61))
+    assert leaders.mark_checked(state, cfg, tuesday + timedelta(minutes=61), "no table has changed") == (True, False)
+    assert not leaders.due(cfg, state, tuesday + timedelta(hours=5))
+    assert [e.get("skipped") for e in state["leaders"]] == ["no table has changed"]
+
+
+def test_leaders_build_leaves_out_a_competition_whose_tables_did_not_move(monkeypatch, tmp_path):
+    from akhbar.matches import leaders
+
+    tables = {
+        "eng.1": espn.parse_leaders("eng.1", _stats([_leader(1, "Top Man", 12, "M: 14, G: 12: A: 1")])),
+        "esp.1": espn.parse_leaders("esp.1", _stats([_leader(2, "Otro Mas", 9, "M: 15, G: 9: A: 2")],
+                                                     [_leader(2, "Otro Mas", 2, "M: 15, G: 9: A: 2")])),
+    }
+    monkeypatch.setattr(espn, "league_leaders", lambda lg: tables.get(lg))
+    cfg = {"display": {"timezone": "Africa/Cairo"}, "matches": {"leagues": ["eng.1", "esp.1"]}, "leaders": {"top": 5}}
+    state = empty_state()
+    now = datetime(2026, 12, 15, 11, 5, tzinfo=timezone.utc)
+
+    state["leaders"].append({"date": "2026-12-08", "sig": {lg: leaders.signature(b, 5) for lg, b in tables.items()}})
+    assert leaders.build(cfg, state, now, tmp_path, "run") == "no table has changed since the last post"
+
+    monkeypatch.setattr(espn, "league_leaders", lambda lg: None)
+    assert leaders.build(cfg, state, now, tmp_path, "run") == "ESPN could not be read"
+
+    tables["esp.1"].scorers[0].value = 10   # he scored: only La Liga is new
+    monkeypatch.setattr(espn, "league_leaders", lambda lg: tables.get(lg))
+    assert leaders.signature(tables["esp.1"], 5) != state["leaders"][0]["sig"]["esp.1"]
+    assert leaders.signature(tables["eng.1"], 5) == state["leaders"][0]["sig"]["eng.1"]
+    text = leaders.caption([tables["esp.1"]])
+    assert "LA LIGA 2026/27" in text and "⚽ Goals: Otro Mas 10" in text and "🎯 Assists: Otro Mas 2" in text
+
+
+def test_leaders_post_is_never_built_without_the_leaders_photo(monkeypatch, tmp_path):
+    from datetime import timedelta
+
+    from akhbar.matches import clubsite, headshots, leaders
+
+    board = espn.parse_leaders("eng.1", _stats([_leader(1, "Top Man", 12, "M: 14, G: 12: A: 1", team="Easy FC")]))
+    monkeypatch.setattr(espn, "league_leaders", lambda lg: board)
+    monkeypatch.setattr("akhbar.matches.post.logo_uri", lambda url, tries=3: "")
+    for source in (headshots.espn, headshots.sportsdb, clubsite.photo):
+        monkeypatch.setattr(source.__module__ + "." + source.__name__, lambda *a, **k: None)
+    cfg = {"display": {"timezone": "Africa/Cairo"}, "matches": {"leagues": ["eng.1"]}, "leaders": {"days": ["tue"]},
+           "brand": {"name": "Pitch Pulse", "handle": "@x"}}
+    state = empty_state()
+    now = datetime(2026, 12, 15, 11, 5, tzinfo=timezone.utc)
+
+    reason = leaders.build(cfg, state, now, tmp_path, "run")
+    assert reason == "no verified photo for Top Man (Easy FC)"
+    assert not list(tmp_path.iterdir())                                         # nothing was drawn
+    assert leaders.mark_checked(state, cfg, now, reason) == (True, True)         # remembered, Telegram told once
+    assert "Top Man (Easy FC)" in leaders.waiting_message(reason, cfg)
+    assert not leaders.due(cfg, state, now + timedelta(hours=2))
+    assert leaders.due(cfg, state, now + timedelta(hours=3, minutes=1))          # looks again three hours later
+    assert leaders.mark_checked(state, cfg, now + timedelta(hours=3, minutes=1), reason) == (True, False)
+
+
+# ---- league table -------------------------------------------------------------------------
+def _standing(rank, id, name, played, points, gd=0, zone=None):
+    e = {"team": {"id": str(id), "displayName": name, "shortDisplayName": name.split()[0],
+                  "logos": [{"href": f"https://img.example/{id}.png"}]},
+         "stats": [{"name": "rank", "value": float(rank)}, {"name": "gamesPlayed", "value": float(played)},
+                   {"name": "points", "value": float(points)}, {"name": "pointDifferential", "value": float(gd)},
+                   {"name": "wins", "value": 1.0}, {"name": "ties", "value": 0.0}, {"name": "losses", "value": 0.0}]}
+    if zone:
+        e["note"] = {"description": zone, "color": "##B5E7CE"}
+    return e
+
+
+def _standings(entries):
+    return {"name": "English Premier League", "children": [
+        {"standings": {"season": 2026, "seasonDisplayName": "2026-27 English Premier League", "entries": entries}}]}
+
+
+def _table():
+    return espn.parse_table("eng.1", _standings([
+        _standing(2, 20, "Second Town", 14, 27, 10, "Champions League"),
+        _standing(1, 10, "First City", 14, 31, 12, "Champions League"),
+        _standing(3, 30, "Third United", 14, 25, 6, "Europa League"),
+        _standing(4, 40, "Fourth Rovers", 15, 22, 1),
+        _standing(5, 50, "Fifth Albion", 14, 20, 0, "Europa League"),      # a stray mark in mid-table
+        _standing(6, 60, "Sixth Wanderers", 14, 12, -9),
+        _standing(7, 70, "Seventh Athletic", 14, 8, -20, "Relegation"),
+    ]))
+
+
+def test_table_is_read_in_order_with_zones_and_the_matchday_most_clubs_have_played():
+    from akhbar.matches import tables
+
+    t = _table()
+    assert [r.short for r in t.rows] == ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh"]
+    assert (t.season, t.matchday, t.league_name) == ("2026/27", 14, "Premier League")
+    assert [r.zone for r in t.rows] == ["Champions League", "Champions League", "Europa League", "", "", "", "Relegation"]
+    tables.color_zones(t)
+    assert [r.zone_color for r in t.rows] == ["#22d37f", "#22d37f", "#3d9bff", "", "", "", "#ff5570"]
+    assert espn.parse_table("x", {"children": []}) is None                  # a cup: no single table
+
+
+def test_table_arrows_show_places_gained_and_lost_since_our_last_table():
+    from akhbar.matches import tables
+
+    t = _table()
+    tables.set_moves(t, None)
+    assert all(r.move is None for r in t.rows)                               # first table: no arrows
+    tables.set_moves(t, {"pos": {"10": 3, "20": 2, "30": 1, "40": 4, "60": 7, "70": 6}})
+    assert [r.move for r in t.rows] == [2, 0, -2, 0, None, 1, -1]           # Fifth Albion was not in the old table
+    text = tables.caption(t)
+    assert "Premier League table after matchday 14" in text and "1. First City · 31 pts" in text
+    assert "Relegation zone: Seventh Athletic (8)" in text
+    assert "⬆️ First City up 2 to 1st" in text and "⬇️ Third United down 2 to 3rd" in text
+    assert [len(c) for c in tables.chunks(list(range(20)))] == [10, 10]
+    assert [len(c) for c in tables.chunks(list(range(36)))] == [12, 12, 12]
+
+
+def test_table_is_due_the_morning_after_a_round_on_a_day_without_games(monkeypatch):
+    from akhbar.matches import tables
+
+    cfg = {"display": {"timezone": "Africa/Cairo"}, "matches": {"leagues": ["eng.1", "esp.1"]},
+           "tables": {"post_after_local": "10:00", "window_hours": 3}}
+    morning = datetime(2026, 12, 15, 8, 5, tzinfo=timezone.utc)             # Tuesday 10:05 Cairo
+    state = empty_state()
+    assert tables.candidates(cfg, state, morning) == []                      # no game was posted: nothing to show
+    apply_update(state, {"matches": [{"id": "eng.1:1", "status": "posted"}]}, {"at": "2026-12-14T22:10:00+00:00"})
+    apply_update(state, {"matches": [{"id": "ht:esp.1:2", "status": "posted"}]}, {"at": "2026-12-14T21:00:00+00:00"})
+    assert tables.candidates(cfg, state, morning) == ["eng.1"]               # a half-time post is not a result
+    assert tables.candidates(cfg, state, datetime(2026, 12, 15, 7, 30, tzinfo=timezone.utc)) == []   # 09:30: too early
+    assert tables.candidates(cfg, state, datetime(2026, 12, 15, 11, 30, tzinfo=timezone.utc)) == []  # 13:30: window over
+    assert tables.candidates({**cfg, "tables": {"enabled": False}}, state, morning) == []
+
+    seen = []
+    monkeypatch.setattr(espn, "fixtures_on", lambda day, tz, lgs: seen.append(lgs) or [])
+    assert tables.ready(cfg, state, morning) == ["eng.1"] and seen == [["eng.1"]]
+    game = type("F", (), {"league": "eng.1"})()
+    monkeypatch.setattr(espn, "fixtures_on", lambda day, tz, lgs: [game])
+    assert tables.ready(cfg, state, morning) == []                           # the round goes on tonight: wait
+
+    apply_update(state, {"tables": [{"league": "eng.1", "date": "2026-12-15", "at": morning.isoformat(),
+                                     "sig": "abc", "pos": {"10": 1}}]}, {"at": "x"})
+    assert tables.candidates(cfg, state, morning) == []                      # posted: once per round
+    assert tables.last_post(state, "eng.1")["pos"] == {"10": 1}
+    next_day = datetime(2026, 12, 16, 8, 5, tzinfo=timezone.utc)
+    assert tables.candidates(cfg, state, next_day) == []                     # and no new game since
+    apply_update(state, {"matches": [{"id": "eng.1:3", "status": "posted"}]}, {"at": "2026-12-15T22:10:00+00:00"})
+    assert tables.candidates(cfg, state, next_day) == ["eng.1"]
+
+
+def test_table_build_notes_an_unchanged_table_and_retries_an_unreadable_espn(monkeypatch, tmp_path):
+    from datetime import timedelta
+
+    from akhbar.matches import tables
+
+    cfg = {"display": {"timezone": "Africa/Cairo"}, "matches": {"leagues": ["eng.1"]}, "tables": {}}
+    morning = datetime(2026, 12, 15, 8, 5, tzinfo=timezone.utc)
+    state = empty_state()
+    apply_update(state, {"matches": [{"id": "eng.1:1", "status": "posted"}]}, {"at": "2026-12-14T22:10:00+00:00"})
+    monkeypatch.setattr(espn, "fixtures_on", lambda day, tz, lgs: [])
+    drawn = []
+    monkeypatch.setattr(tables, "build_post", lambda table, *a, **k: drawn.append(table) or {"summary": "x"})
+
+    monkeypatch.setattr(espn, "league_table", lambda lg: None)
+    assert tables.build(cfg, state, morning, tmp_path, "run") == ([], True)
+    assert tables.candidates(cfg, state, morning + timedelta(minutes=10)) == []
+    assert tables.candidates(cfg, state, morning + timedelta(minutes=31)) == ["eng.1"]   # looks again half an hour later
+
+    t = _table()
+    monkeypatch.setattr(espn, "league_table", lambda lg: t)
+    state["tables"].append({"league": "eng.1", "date": "2026-12-08", "at": "2026-12-08T08:05:00+00:00",
+                            "sig": tables.signature(t), "pos": {r.team_id: r.rank for r in t.rows}})
+    later = morning + timedelta(minutes=31)
+    assert tables.build(cfg, state, later, tmp_path, "run") == ([], True)    # same table as last week: no post
+    assert tables.candidates(cfg, state, later + timedelta(minutes=5)) == []
+    assert [e.get("skipped") for e in state["tables"] if e.get("date") == "2026-12-15"] == ["table unchanged"]
+
+    t.rows[0].points += 3                                                    # the leaders won again
+    posts, noted = tables.build(cfg, state, datetime(2026, 12, 20, 15, 0, tzinfo=timezone.utc), tmp_path, "run")
+    assert len(posts) == 1 and not noted and drawn[0].rows[0].move == 0      # by hand, any time: the changed table

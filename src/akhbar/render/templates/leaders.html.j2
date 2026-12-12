@@ -1,0 +1,84 @@
+{% import "_poster.html.j2" as ps %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+{{ ps.fonts() }}
+<style>
+  :root { --bg: {{ p.bg }}; --ink: {{ p.ink }}; --hot: {{ p.hot }}; --hot-ink: {{ p.hot_ink }}; --dots: {{ club }}; }
+{{ ps.css() }}
+  .title { position: absolute; z-index: 2; left: 44px; top: 118px; font-family: "Anton", Impact, sans-serif; text-transform: uppercase; line-height: .86; }
+  .title .first { display: block; font-size: 140px; color: transparent; -webkit-text-stroke: 3px var(--ink); }
+  .title .last { display: block; font-size: 190px; }
+  .sticker { left: 52px; top: 446px; }
+  .sticker b { font-size: 58px; text-transform: uppercase; }
+  .sticker span { font-size: 22px; }
+
+  /* the leader of the table, top right. Always a photo: the post is not built without one */
+  .player { position: absolute; z-index: 4; right: -70px; top: 150px; height: 452px; width: auto;
+            filter: drop-shadow(-16px 10px 0 rgba(0,0,0,.28)); }
+  .photo-full { position: absolute; z-index: 1; right: 0; top: 0; width: 520px; height: 602px; object-fit: cover; object-position: 50% 20%;
+                -webkit-mask-image: linear-gradient(to left, #000 55%, transparent); mask-image: linear-gradient(to left, #000 55%, transparent); }
+
+  .lead { position: absolute; z-index: 8; left: 0; right: 0; top: 602px; height: 176px; background: var(--ink); color: var(--bg);
+          display: grid; grid-template-columns: 76px 100px 1fr auto; align-items: center; gap: 20px; padding: 0 44px; }
+  .lead .rk { font-family: "Anton", Impact, sans-serif; font-size: 112px; line-height: 1; text-align: center; }
+  .lead img { width: 100px; height: 100px; object-fit: contain; }
+  .lead .init { width: 100px; }
+  .lead .who { min-width: 0; }
+  .lead .nm { font-family: "Anton", Impact, sans-serif; font-size: 70px; line-height: 1; text-transform: uppercase; white-space: nowrap; display: inline-block; }
+  .lead .cl { font-weight: 800; font-size: 28px; letter-spacing: 2px; text-transform: uppercase; opacity: .75; margin-top: 6px; white-space: nowrap; }
+  .lead .v { background: var(--hot); color: var(--hot-ink); padding: 8px 26px 4px; transform: skewX(-6deg); text-align: center;
+             box-shadow: 6px 6px 0 rgba(0,0,0,.3); border: 3px solid var(--bg); }
+  .lead .v b { display: block; font-family: "Anton", Impact, sans-serif; font-size: 100px; line-height: .95; }
+  .lead .v span { display: block; font-weight: 900; font-size: 22px; letter-spacing: 4px; }
+
+  .list { position: absolute; z-index: 6; left: 44px; right: 44px; top: 790px; }
+  .row { display: grid; grid-template-columns: 76px 72px 1fr 110px; align-items: center; gap: 20px; height: 106px;
+         border-bottom: 2px solid color-mix(in srgb, var(--ink) 18%, transparent); }
+  .row .rk { font-family: "Anton", Impact, sans-serif; font-size: 58px; line-height: 1; text-align: center; opacity: .55; }
+  .row img { width: 72px; height: 72px; object-fit: contain; background: #fff; border-radius: 50%; padding: 9px; }
+  .row .init { width: 72px; }
+  .row .who { min-width: 0; }
+  .row .nm { font-weight: 900; font-size: 42px; line-height: 1; text-transform: uppercase; white-space: nowrap; display: inline-block; }
+  .row .cl { font-weight: 700; font-size: 24px; letter-spacing: 2px; text-transform: uppercase; opacity: .65; margin-top: 4px; white-space: nowrap; }
+  .row .v { font-family: "Anton", Impact, sans-serif; font-size: 72px; line-height: 1; text-align: right; color: var(--hot); }
+  .note { position: absolute; z-index: 6; left: 44px; right: 44px; top: 1226px; font-weight: 800; font-size: 24px; letter-spacing: 2px;
+          text-transform: uppercase; opacity: .7; }
+</style>
+</head>
+<body>
+  <div class="dots"></div>
+  <div class="head"><span class="comp">{{ label }}</span><span class="date">{{ date }}</span></div>
+  <div class="title"><span class="first">Top</span><span class="last">{{ title }}</span></div>
+  <div class="sticker"><b>{{ race }}</b><span>SEASON {{ season }}</span></div>
+
+  {% if lead_photo.kind == "cutout" %}<img class="player" src="{{ lead_photo.data_uri }}" alt="">
+  {% else %}<img class="photo-full" src="{{ lead_photo.data_uri }}" alt="">{% endif %}
+
+  {% macro games(p) %}{% if p.matches %} · {{ p.matches }} {{ 'game' if p.matches == 1 else 'games' }}{% endif %}{% endmacro %}
+  <div class="lead">
+    <div class="rk">{{ lead.rank }}</div>
+    {% if lead_logo %}<img src="{{ lead_logo }}" alt="">{% else %}<div class="init"></div>{% endif %}
+    <div class="who"><div class="nm" data-fit="34" data-max="{{ 560 if lead.value < 10 else 520 }}">{{ lead.name }}</div>
+      <div class="cl">{{ lead.team }}{{ games(lead) }}</div></div>
+    <div class="v"><b>{{ lead.value }}</b><span>{{ (unit if lead.value == 1 else unit ~ 's')|upper }}</span></div>
+  </div>
+
+  <div class="list">
+    {% for r in rows %}
+    <div class="row">
+      <div class="rk">{{ r.p.rank }}</div>
+      {% if r.logo %}<img src="{{ r.logo }}" alt="">{% else %}<div class="init"></div>{% endif %}
+      <div class="who"><div class="nm" data-fit="26" data-max="670">{{ r.p.name }}</div><div class="cl">{{ r.p.team }}{{ games(r.p) }}</div></div>
+      <div class="v">{{ r.p.value }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% if level %}<div class="note">+ {{ level }} more on {{ last_value }} {{ unit if last_value == 1 else unit ~ 's' }}</div>{% endif %}
+
+  <div class="foot">{% if more %}<span class="sw">SWIPE →</span>{% else %}<span></span>{% endif %}<b>{{ brand.handle }}</b></div>
+  {{ ps.grain() }}
+{{ ps.fit_script(1000) }}
+</body>
+</html>

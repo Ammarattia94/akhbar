@@ -1,7 +1,8 @@
 """Command line.
 
   python -m akhbar check --slot auto            is anything due? (light: no browser, no Claude)
-  python -m akhbar build --slot matches|fpl|news  make images + captions, write out/manifest.json
+  python -m akhbar build --slot matches|fixtures|tables|leaders|fpl|news
+                                                make images + captions, write out/manifest.json
   python -m akhbar publish --base-url URL        post what build made, then update state/posted.json
   python -m akhbar check-token                   confirm the Instagram token works
 """
@@ -141,6 +142,31 @@ def cmd_build(args) -> int:
         from .matches.fixtures import build as build_fixtures
 
         result = build_fixtures(cfg, state, now, site, run_id)
+    elif args.slot == "tables":
+        from .matches import tables
+
+        result, noted = tables.build(cfg, state, now, site, run_id, args.force)
+        if noted:  # a due table with nothing new: remembered, so the 5-minute check does not ask again
+            save_state(state)
+            _gh_output(state_changed="true")
+        result = result or "no table has changed since its last post"
+    elif args.slot == "leaders":
+        from .matches import leaders
+
+        result = leaders.build(cfg, state, now, site, run_id, args.force)
+        if isinstance(result, str):
+            # nothing to post on a due day: remembered, so the 5-minute check does not ask again
+            changed, tell = leaders.mark_checked(state, cfg, now, result)
+            if changed:
+                save_state(state)
+                _gh_output(state_changed="true")
+            if tell:  # waiting for a player's photo: say so once
+                try:
+                    from .notify import send_text
+
+                    send_text(leaders.waiting_message(result, cfg))
+                except Exception as exc:  # the message is a nice-to-have
+                    log.warning("telegram message error: %s", exc)
     elif args.slot == "fpl":
         result = build_fpl(cfg, state, now, site, run_id, args.force)
     else:
@@ -150,7 +176,8 @@ def cmd_build(args) -> int:
 
     posts = result if isinstance(result, list) else [result]
     for post in posts:
-        post.setdefault("label", {"news": "News", "fpl": "FPL", "fixtures": "Today's matches"}.get(args.slot, args.slot))
+        post.setdefault("label", {"news": "News", "fpl": "FPL", "fixtures": "Today's matches",
+                                  "leaders": "Top scorers & assists", "tables": "League table"}.get(args.slot, args.slot))
         if not post["used_ai"]:
             log.warning("%s: caption written from template (Claude unavailable)", post["summary"])
     _write_manifest(out, {"skip": False, "slot": args.slot, "created_at": now.isoformat(), "posts": posts})
@@ -291,6 +318,13 @@ def cmd_check(args) -> int:
         if slot == "matches":
             waiting = ht or pending(state, cfg, now)
             log.info("%d match post(s) ready", len(waiting))
+            # the table and the weekly top scorers posts go last: they never hold up a match post
+            from .matches import leaders, tables
+
+            if not waiting and tables.ready(cfg, state, now):
+                slot = "tables"
+            elif not waiting and leaders.due(cfg, state, now):
+                slot = "leaders"
         run = slot != "matches" or bool(waiting)
     elif slot == "matches":
         from .matches.pipeline import pending, pending_halftime
@@ -318,12 +352,13 @@ def main(argv: list[str] | None = None) -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
 
     b = sub.add_parser("build", help="make the images and caption for one post")
-    b.add_argument("--slot", choices=["matches", "fpl", "fixtures", "news"], required=True)
+    b.add_argument("--slot", choices=["matches", "fpl", "fixtures", "tables", "leaders", "news"], required=True)
     b.add_argument("--out", default=str(ROOT / "out"))
     b.add_argument("--site", default=str(ROOT / "site"))
     b.add_argument("--run-id", default="")
     b.add_argument("--now", default=None, help="pretend the time is this ISO timestamp (testing)")
-    b.add_argument("--force", action="store_true", help="FPL: post even if one went out today")
+    b.add_argument("--force", action="store_true",
+                   help="FPL: post even if one went out today; tables, leaders: every competition, changed or not")
     b.set_defaults(func=cmd_build)
 
     pub = sub.add_parser("publish", help="post the built manifest to Instagram")
@@ -333,7 +368,7 @@ def main(argv: list[str] | None = None) -> int:
     pub.set_defaults(func=cmd_publish)
 
     ck = sub.add_parser("check", help="is a post due? (used by the 5-minute schedule)")
-    ck.add_argument("--slot", choices=["auto", "matches", "fpl", "fixtures", "news"], default="auto")
+    ck.add_argument("--slot", choices=["auto", "matches", "fpl", "fixtures", "tables", "leaders", "news"], default="auto")
     ck.add_argument("--now", default=None)
     ck.set_defaults(func=cmd_check)
 

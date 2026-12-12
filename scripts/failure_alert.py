@@ -36,7 +36,8 @@ from pathlib import Path
 PAGE = "Pitch Pulse"
 BOT_NAME = "akhbar-bot"
 SCHEDULE = "5 minutes"             # how often the regular schedule looks for due posts
-LABELS = {"matches": "Match post", "fixtures": "Today's matches", "fpl": "FPL post", "news": "News post"}
+LABELS = {"matches": "Match post", "fixtures": "Today's matches", "leaders": "Top scorers & assists",
+          "tables": "League table", "fpl": "FPL post", "news": "News post"}
 # A retry always starts the workflow in its automatic mode: there every post is checked against
 # state/posted.json before it is built, which is what keeps a post from going out twice. (Asked for by
 # name, "fixtures" and "news" are built without that check, and "force" skips it for the FPL post.)

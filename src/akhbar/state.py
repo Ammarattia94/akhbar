@@ -18,7 +18,7 @@ MAX_MATCHES = 1500
 
 
 def empty_state() -> dict[str, list]:
-    return {"news": [], "fpl": [], "matches": [], "fixtures": [], "posts": []}
+    return {"news": [], "fpl": [], "matches": [], "fixtures": [], "leaders": [], "tables": [], "posts": []}
 
 
 def load_state(path: Path = STATE_PATH) -> dict[str, list]:
@@ -37,6 +37,8 @@ def save_state(state: dict[str, list], path: Path = STATE_PATH) -> None:
     state["posts"] = state["posts"][-MAX_POSTS:]
     state["matches"] = state.get("matches", [])[-MAX_MATCHES:]
     state["fixtures"] = state.get("fixtures", [])[-60:]
+    state["leaders"] = state.get("leaders", [])[-60:]
+    state["tables"] = state.get("tables", [])[-60:]
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(state, f, indent=2, ensure_ascii=False)
@@ -45,7 +47,7 @@ def save_state(state: dict[str, list], path: Path = STATE_PATH) -> None:
 
 def apply_update(state: dict[str, list], update: dict[str, Any], post_record: dict[str, Any]) -> None:
     """Merge a manifest's pending state update after a successful publish."""
-    for key in ("news", "fpl", "fixtures"):
+    for key in ("news", "fpl", "fixtures", "leaders", "tables"):
         state.setdefault(key, []).extend(update.get(key, []))
     matches = state.setdefault("matches", [])
     for entry in update.get("matches", []):  # replaces an earlier failed attempt

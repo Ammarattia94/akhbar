@@ -25,6 +25,8 @@ hashtags:
     eng.1: ["#PremierLeague", "#EPL", "#Football", "#MatchReport", "#MVP"]
     esp.1: ["#LaLiga", "#Football", "#MatchReport", "#MVP"]
     uefa.champions: ["#ChampionsLeague", "#UCL", "#Football", "#MatchReport", "#MVP"]
+  leaders: ["#Football", "#TopScorers", "#GoldenBoot", "#Assists"]
+  tables: ["#Football", "#LeagueTable"]
   news: ["#PremierLeague", "#EPL", "#Football", "#PLNews"]
   fpl: ["#FPL", "#FantasyPremierLeague", "#FPLCommunity", "#FPLTips", "#PremierLeague"]
 
@@ -90,6 +92,24 @@ matches:
 fixtures:
   enabled: true
   post_after_local: "09:00"     # daily "today's matches" post, Cairo time
+
+# League table after each round: one post per competition, the full table with the zones and an
+# arrow for every club that moved since the last table. It goes out the morning after a
+# competition's games, on a day that competition has no game.
+tables:
+  enabled: true
+  post_after_local: "10:00"     # Cairo time
+  window_hours: 3               # how long after that time the bot keeps looking that morning
+  # leagues: ["eng.1", "esp.1", "uefa.champions"]   # default: the same as matches.leagues
+
+# Weekly carousel: top scorers and top assists of the season, two slides per competition.
+# A competition whose tables did not move since the last post is left out (breaks, summer).
+leaders:
+  enabled: true
+  days: ["tue"]                 # mon tue wed thu fri sat sun; Tuesday = after the weekend's league games
+  post_after_local: "13:00"     # Cairo time
+  top: 5                        # players per slide
+  # leagues: ["eng.1", "esp.1", "uefa.champions"]   # default: the same as matches.leagues
 
 fpl:
   enabled: false                # FPL posts now live on the Fantasy Guru page; true brings the daily post back here
