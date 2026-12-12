@@ -135,7 +135,7 @@ def build(cfg: dict, state: dict, now: datetime, site_dir: Path, run_id: str, fo
     """The post, or a sentence saying why there is none. force: every competition, changed or not."""
     from ..render.render import html, render_pages
     from ..writer import finish_caption
-    from . import clubsite, headshots
+    from . import headshots
     from .post import logo_uri, render_story
     from .themes import poster_for
 
@@ -165,8 +165,7 @@ def build(cfg: dict, state: dict, now: datetime, site_dir: Path, run_id: str, fo
     def photo(p: espn.Leader):
         """Verified photo of a table leader (right player, current club's shirt), else None."""
         if p.athlete_id not in photos:
-            photos[p.athlete_id] = (headshots.espn(p.athlete_id, p.team) or headshots.sportsdb(p.name, p.team)
-                                    or clubsite.photo(p.name, p.team))
+            photos[p.athlete_id] = headshots.player(p.name, p.team, athlete_id=p.athlete_id)
         return photos[p.athlete_id]
 
     slides_spec = [(b, t) for b in shown for t in TABLES if getattr(b, t[0])]

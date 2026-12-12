@@ -109,6 +109,52 @@ def fpl(code: int | str | None) -> Photo | None:
     return None
 
 
+def fpl_code_for(name: str, club: str) -> int:
+    """The FPL photo code of a player at a Premier League club, found by club + name; 0 when the club is not in
+    the Premier League or no FPL player at that club has that name."""
+    from rapidfuzz import fuzz
+
+    from . import fpl_mvp
+
+    if not name or not club:
+        return 0
+    try:
+        boot, _ = fpl_mvp.load()
+    except (httpx.HTTPError, ValueError) as exc:
+        log.warning("FPL not reachable for photos: %s", exc)
+        return 0
+    teams = [t for t in boot.get("teams", []) if fpl_mvp._team_score(club, t) >= 80]
+    if not teams:
+        return 0
+    team = max(teams, key=lambda t: fpl_mvp._team_score(club, t))
+    want, best, best_score = _plain(name), 0, 0.0
+    surname = want.split()[-1] if want.split() else ""
+    for el in boot.get("elements", []):
+        if el.get("team") != team["id"]:
+            continue
+        full, web = _plain(f"{el['first_name']} {el['second_name']}"), _plain(el.get("web_name", ""))
+        score = max(fuzz.token_set_ratio(want, full), 100.0 if web and web == want else 0.0,
+                    95.0 if surname and _plain(el["second_name"]).split()[-1:] == [surname] else 0.0)
+        if score > best_score:
+            best, best_score = int(el.get("code") or 0), score
+    return best if best_score >= 90 else 0
+
+
+def player(name: str, club: str, league: str = "", athlete_id: str | None = None, fpl_code: int = 0) -> Photo | None:
+    """THE photo of a player, for every kind of post.
+      * Premier League match: only the official Premier League photo (FPL). None -> the club crest.
+      * Other competitions: a player of a Premier League club (e.g. Newcastle in the Champions League) gets the
+        FPL photo first too; then ESPN, TheSportsDB and the club's own site, as before.
+    On 12 Dec 2026 a Newcastle scorer got the club site's generic share picture instead of his photo."""
+    from . import clubsite
+
+    code = fpl_code or fpl_code_for(name, club)
+    pic = fpl(code) if code else None
+    if pic or league == "eng.1":
+        return pic
+    return espn(athlete_id, club) or sportsdb(name, club) or clubsite.photo(name, club)
+
+
 def espn(athlete_id: str | None, club: str = "") -> Photo | None:
     if not athlete_id:
         return None

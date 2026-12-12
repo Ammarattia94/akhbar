@@ -170,9 +170,10 @@ def photo(name: str, club: str, cfg: dict | None = None) -> Photo | None:
         got = _fetch(url, UA)
         if got and len(got[0]) >= 15000:  # skip icons and thumbnails
             got_all.append((url, got))
+    # only images whose file name has the player's name: an unnamed image on his page is often the club's generic
+    # share picture (12 Dec 2026: Newcastle's "nufc-prem-4" banner went out instead of a scorer's photo)
     named = [g for g in got_all if any(p in _plain(g[0]) for p in _plain(name).split() if len(p) >= 3)]
-    pool = named or got_all
-    for url, got in sorted(pool, key=lambda g: -len(g[1][0])):  # biggest (poster-sized) first
+    for url, got in sorted(named, key=lambda g: -len(g[1][0])):  # biggest (poster-sized) first
         if _kit_ok(url, got[0], got[1], club):
             ext = "png" if ".png" in url.lower() else "jpeg"
             log.info("club site photo for %s: %s", name, url)

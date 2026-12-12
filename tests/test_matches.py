@@ -621,3 +621,49 @@ def test_table_build_notes_an_unchanged_table_and_retries_an_unreadable_espn(mon
     t.rows[0].points += 3                                                    # the leaders won again
     posts, noted = tables.build(cfg, state, datetime(2026, 12, 20, 15, 0, tzinfo=timezone.utc), tmp_path, "run")
     assert len(posts) == 1 and not noted and drawn[0].rows[0].move == 0      # by hand, any time: the changed table
+
+
+def test_premier_league_players_get_the_official_fpl_photo_and_nothing_else(monkeypatch):
+    # 12 Dec 2026: Fernández-Pardo (Newcastle) scored; ESPN had no headshot, and the club site's generic share
+    # picture was posted instead of his photo. Premier League players now come from FPL only.
+    from akhbar.matches import clubsite, headshots
+
+    fpl_mvp._cache.update(boot={
+        "teams": [{"id": 15, "name": "Newcastle", "short_name": "NEW"}, {"id": 20, "name": "Ipswich", "short_name": "IPS"}],
+        "elements": [{"team": 15, "first_name": "Matías", "second_name": "Fernández-Pardo", "web_name": "Fernández-Pardo", "code": 555},
+                     {"team": 15, "first_name": "Anthony", "second_name": "Gordon", "web_name": "Gordon", "code": 777},
+                     {"team": 20, "first_name": "Matías", "second_name": "Other", "web_name": "Other", "code": 999}]}, fixtures=[])
+    asked = []
+    monkeypatch.setattr(headshots, "fpl", lambda code: asked.append(code) or (headshots.Photo("data:x", "Photo: Premier League") if code in (555, 777) else None))
+    for name in ("espn", "sportsdb"):
+        monkeypatch.setattr(headshots, name, lambda *a, **k: pytest.fail("not for Premier League players"))
+    monkeypatch.setattr(clubsite, "photo", lambda *a, **k: pytest.fail("never the club site for Premier League players"))
+
+    assert headshots.fpl_code_for("Matias Fernandez-Pardo", "Newcastle United") == 555      # accents and long club name
+    assert headshots.player("Matias Fernandez-Pardo", "Newcastle United", "eng.1").credit == "Photo: Premier League"
+    assert headshots.player("Anthony Gordon", "Newcastle United", "uefa.champions").credit == "Photo: Premier League"
+    assert headshots.player("Nobody Known", "Newcastle United", "eng.1") is None             # no FPL photo -> the crest
+    assert headshots.fpl_code_for("Matias Fernandez-Pardo", "Ipswich Town") == 0             # same first name, other club
+    assert headshots.fpl_code_for("Vinicius Junior", "Real Madrid") == 0                     # not a Premier League club
+
+    monkeypatch.setattr(headshots, "espn", lambda *a, **k: None)
+    monkeypatch.setattr(headshots, "sportsdb", lambda *a, **k: None)
+    monkeypatch.setattr(clubsite, "photo", lambda *a, **k: "club site")
+    assert headshots.player("Vinicius Junior", "Real Madrid", "esp.1") == "club site"          # other leagues: as before
+
+
+def test_club_site_never_uses_an_image_without_the_players_name(monkeypatch):
+    from akhbar.matches import clubsite, headshots
+
+    page = ('<div><img src="https://club.example/banner-prem-4.png"> Fernandez-Pardo '
+            '<img src="https://club.example/fernandez-pardo.jpg"></div>')
+    monkeypatch.setattr(clubsite, "site_for", lambda club, cfg: "https://club.example/")
+    monkeypatch.setattr(clubsite, "_html", lambda url: page)
+    monkeypatch.setattr(clubsite, "_allowed", lambda url: True)
+    monkeypatch.setattr(headshots, "_kit_ok", lambda *a: True)
+    big = b"x" * 20000
+    files = {"https://club.example/banner-prem-4.png": (big * 3, None), "https://club.example/fernandez-pardo.jpg": None}
+    monkeypatch.setattr(headshots, "_fetch", lambda url, headers=None: files.get(url))
+    assert clubsite.photo("Matias Fernandez-Pardo", "Newcastle United", cfg={}) is None       # only the banner loaded: no photo
+    files["https://club.example/fernandez-pardo.jpg"] = (big, None)
+    assert clubsite.photo("Matias Fernandez-Pardo", "Newcastle United", cfg={}).data_uri.startswith("data:image/jpeg")

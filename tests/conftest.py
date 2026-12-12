@@ -5,6 +5,17 @@ import pytest
 NOW = datetime(2026, 12, 9, 12, 0, tzinfo=timezone.utc)
 
 
+@pytest.fixture(autouse=True)
+def offline_fpl():
+    """Photos look players up in FPL first: tests start with an empty FPL in memory, never the real site.
+    A test that needs FPL data puts its own in fpl_mvp._cache (or clears it and mocks the HTTP)."""
+    from akhbar.matches import fpl_mvp
+
+    fpl_mvp._cache.update(boot={"teams": [], "elements": []}, fixtures=[])
+    yield
+    fpl_mvp.clear_cache()
+
+
 def _el(id, name, team, pos, cost, own, form, ppg, xgi90, minutes, status="a", chance=None, news="", t_in=0, t_out=0):
     return {
         "id": id, "web_name": name, "team": team, "element_type": pos, "now_cost": cost,
