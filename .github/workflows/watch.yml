@@ -22,6 +22,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:
+      # Queue the next watcher first thing: it waits behind this run (concurrency group) and takes over the
+      # moment this one ends, crashes or times out. GitHub's own timer then never has to fire again; on
+      # 12 Dec 2026 it fired nothing for 7 hours. The hourly schedule above stays only as a backup.
+      - name: Queue the next watcher behind this one
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run watch.yml -R "$GITHUB_REPOSITORY" --ref "${{ github.ref_name }}" || true
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}
