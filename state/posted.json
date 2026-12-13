@@ -296,6 +296,12 @@
       "status": "posted",
       "title": "Coventry City 0-6 Aston Villa",
       "at": "2026-12-13T18:44:29.323269+00:00"
+    },
+    {
+      "id": "esp.1:401882768",
+      "status": "posted",
+      "title": "Real Sociedad 2-0 Getafe",
+      "at": "2026-12-13T19:40:29.826808+00:00"
     }
   ],
   "fixtures": [
@@ -761,6 +767,12 @@
       "media_id": "17887769709627522",
       "at": "2026-12-13T18:44:29.323269+00:00",
       "summary": "Coventry City 0-6 Aston Villa | MVP Nicolas Jackson"
+    },
+    {
+      "slot": "La Liga",
+      "media_id": "18511047442096522",
+      "at": "2026-12-13T19:40:29.826808+00:00",
+      "summary": "Real Sociedad 2-0 Getafe | MVP Carlos Soler"
     }
   ]
 }
