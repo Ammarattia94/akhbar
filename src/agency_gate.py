@@ -105,6 +105,57 @@ def frames(source):
             if not data: raise Hold("Empty frame")
             yield base64.b64encode(data).decode()
 
+def check_decision(value, text):
+    if not isinstance(value,dict) or value.get("decision")!="APPROVE":
+        raise Hold("Editorial review held this publication")
+    reason=value.get("reason")
+    if not isinstance(reason,str) or not reason.strip(): raise Hold("Empty review")
+    # A positive decision cannot overrule evidence of a contradiction.
+    statement=re.sub(r"\b(?:no|without|not|no visible|no signs of|no obvious) (?:score )?(?:mismatches?|inconsistenc(?:y|ies)|inconsistent|incorrect|conflicts?|contradictions?)\b","",reason.lower())
+    if re.search(r"\b(?:inconsistent|contradicts|does not match|different from|incorrect score|conflicting scores|mismatch between|wrong score|score is incorrect|should be held)\b",statement):
+        raise Hold("Review described a contradiction")
+    def scores(raw):
+        return {(int(a),int(b)) for a,b in re.findall(r"(?<![\d-])(\d{1,2})\s*[-–]\s*(\d{1,2})(?![\d-])",raw)}
+    stated=scores(text)
+    if len(stated)==1 and scores(reason)-stated: raise Hold("Review cites a different score")
+
+
+def claude_review(instructions,channel,text,images,schema):
+    """Only an unavailable service falls back. A negative or invalid decision is final."""
+    import shutil
+    token=os.environ.get("CLAUDE_CODE_OAUTH_TOKEN")
+    exe=shutil.which("claude")
+    if not CLOUD or not token or not exe: return False
+    with tempfile.TemporaryDirectory() as work:
+        env={"HOME":work,"PATH":os.environ["PATH"],"CLAUDE_CODE_OAUTH_TOKEN":token,
+             "DISABLE_AUTOUPDATER":"1","CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC":"1","CI":"true"}
+        parts=[dict(type="text",text=instructions+"\n"+json.dumps({"channel":channel,"publication":text},ensure_ascii=False))]
+        parts.extend({"type":"image","source":{"type":"base64","media_type":"image/jpeg","data":x}} for x in images)
+        msg=json.dumps({"type":"user","message":{"role":"user","content":parts}})+"\n"
+        try:
+            proc=subprocess.run([exe,"-p","--model","sonnet","--tools","","--strict-mcp-config",
+                "--setting-sources","","--no-session-persistence","--input-format","stream-json",
+                "--output-format","stream-json","--verbose","--json-schema",json.dumps(schema)],
+                input=msg,text=True,encoding="utf8",capture_output=True,env=env,cwd=work,timeout=150)
+        except (OSError,subprocess.TimeoutExpired): return False
+        results=[]
+        for line in proc.stdout.splitlines():
+            try: item=json.loads(line)
+            except ValueError: continue
+            if isinstance(item,dict) and item.get("type")=="result": results.append(item)
+        if not results:
+            if proc.returncode: return False
+            raise Hold("Missing Claude review")
+        result=results[-1]
+        if result.get("structured_output") is not None:
+            check_decision(result["structured_output"],text)
+            if result.get("is_error") or proc.returncode: raise Hold("Incomplete Claude response")
+            print("Editorial review: Claude subscription approved")
+            return True
+        if result.get("is_error") and re.search(r"rate.?limit|overloaded|login|authentication|not logged|unauthorized|usage limit|network|api error|expired",str(result.get("result","")),re.I): return False
+        raise Hold("No valid Claude verdict")
+
+
 def approve(channel,caption,sources,title=""):
     try:
         return _review(channel,caption,sources,title)
@@ -130,6 +181,8 @@ def _review(channel,caption,sources,title=""):
         "Accept simple score graphics and stylized graphics. Do not require a source or detailed design. Otherwise APPROVE. First state what is visible and compare the score, then choose a verdict. JSON only: reason (one short sentence) and decision (APPROVE or HOLD).")
     images=[img for source in sources for img in frames(source)]
     if not images: raise Hold("Empty media")
+    if claude_review(instructions,channel,text,images,schema): return clean
+    print("Editorial review: using isolated vision model")
     with reviewer() as (url,model):
         for i in range(0,len(images),3):
             parts=[{"type":"text","text":json.dumps({"channel":channel,"publication":text},ensure_ascii=False)}]
@@ -147,6 +200,20 @@ def _review(channel,caption,sources,title=""):
                     if trial: raise Hold("No valid AI verdict") from None
                     time.sleep(1)
             if channel=="synthetic": print("Fixture result",repr(verdict)[:240])
-            if not isinstance(verdict,dict) or verdict.get("decision")!="APPROVE" or not isinstance(verdict.get("reason"),str) or not verdict["reason"].strip(): raise Hold("AI held this publication")
+            check_decision(verdict,text)
     print(f"Editorial gate approved {channel} · {len(images)} sample(s) · formatting repaired={clean!=caption}")
     return clean
+
+
+_deadline=None
+
+def set_deadline(value):
+    from datetime import datetime
+    global _deadline
+    _deadline=datetime.fromisoformat(value.replace("Z","+00:00"))
+    check_deadline()
+
+def check_deadline():
+    from datetime import datetime,timezone
+    if _deadline and datetime.now(timezone.utc)>=_deadline:
+        raise Hold("Gameweek deadline has passed")

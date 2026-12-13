@@ -54,3 +54,17 @@ def test_strategy_backoff(monkeypatch):
     assert strategy.prioritize(options,options,seed)==["b","a"]
     for i in range(11,14):rows[str(i)]["likes"]=1
     assert strategy.prioritize(options,options,seed)==options
+
+def test_contradiction_blocks_even_if_marked_approved():
+    with pytest.raises(gate.Hold):
+        gate.check_decision({"decision":"APPROVE","reason":"The graphic says 2-1"},"Final 8-4")
+    with pytest.raises(gate.Hold):
+        gate.check_decision({"decision":"APPROVE","reason":"The text is inconsistent with the image"},"Final")
+
+def test_no_fallback_after_rejection(monkeypatch):
+    monkeypatch.setattr(gate,"frames",lambda asset:["jpeg"])
+    monkeypatch.setattr(gate,"claude_review",Mock(side_effect=gate.Hold("reject")))
+    fallback=Mock()
+    monkeypatch.setattr(gate,"reviewer",fallback)
+    with pytest.raises(gate.Hold): gate.approve("news","Final",["asset"])
+    fallback.assert_not_called()

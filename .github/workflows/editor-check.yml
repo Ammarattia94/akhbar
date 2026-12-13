@@ -1,0 +1,48 @@
+name: Editorial acceptance
+on:
+  push:
+    branches: [editor-validation]
+    paths: ["src/agency_gate.py", ".github/workflows/editor-check.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install media tools if missing
+        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
+      - name: Install subscription reviewer if available
+        run: npm install -g @anthropic-ai/claude-code --fetch-retries=1 || echo "Use the hosted open reviewer"
+      - name: Review synthetic sports graphic without publishing
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          PYTHONPATH: src
+        run: |
+          ffmpeg -v error -f lavfi -i color=c=navy:s=600x600 -vf "drawtext=text='HOME  2 - 1  AWAY':fontcolor=white:fontsize=44:x=80:y=280" -frames:v 1 /tmp/result.jpg
+          ffmpeg -v error -loop 1 -i /tmp/result.jpg -t 4 -pix_fmt yuv420p /tmp/clip.mp4
+          python -u - <<'PY'
+          from agency_gate import approve,Hold,Path
+          frame=Path('/tmp/result.jpg')
+          assert approve('synthetic','Home 2-1 Away   ',[frame])=='Home 2-1 Away'
+          try:
+              approve('hakam','Answer: Messi',[frame])
+          except Hold:
+              print("Spoiler held")
+          else:
+              raise AssertionError()
+          try:
+              approve('synthetic','Final score HOME 8-4 AWAY',[frame])
+          except Hold:
+              print("Mismatched score held")
+          else:
+              raise AssertionError("Mismatch missed")
+          assert approve("youtube","Home 2-1 Away",[Path("/tmp/clip.mp4")],"Match highlights")
+          PY
