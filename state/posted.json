@@ -232,6 +232,10 @@
     {
       "date": "2026-12-12",
       "games": 8
+    },
+    {
+      "date": "2026-12-13",
+      "games": 9
     }
   ],
   "leaders": [],
@@ -595,6 +599,12 @@
       "media_id": "17962605267329922",
       "at": "2026-12-12T21:59:37.457641+00:00",
       "summary": "Real Betis 1-1 Racing Santander | MVP Yassir Zabiri"
+    },
+    {
+      "slot": "Today's matches",
+      "media_id": "17950953588380615",
+      "at": "2026-12-13T07:03:46.597082+00:00",
+      "summary": "Today's matches: 9 games"
     }
   ]
 }
