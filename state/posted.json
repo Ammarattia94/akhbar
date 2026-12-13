@@ -308,6 +308,12 @@
       "status": "posted",
       "title": "HT Crystal Palace 1-0 Manchester United",
       "at": "2026-12-13T19:55:23.646710+00:00"
+    },
+    {
+      "id": "ht:esp.1:401882769",
+      "status": "posted",
+      "title": "HT Real Madrid 1-0 Osasuna",
+      "at": "2026-12-13T20:56:52.712789+00:00"
     }
   ],
   "fixtures": [
@@ -785,6 +791,12 @@
       "media_id": "18175358350484189",
       "at": "2026-12-13T19:55:23.646710+00:00",
       "summary": "HT Crystal Palace 1-0 Manchester United"
+    },
+    {
+      "slot": "La Liga · Half time",
+      "media_id": "18656885608021602",
+      "at": "2026-12-13T20:56:52.712789+00:00",
+      "summary": "HT Real Madrid 1-0 Osasuna"
     }
   ]
 }
