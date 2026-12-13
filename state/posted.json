@@ -284,6 +284,12 @@
       "status": "posted",
       "title": "HT Coventry City 0-2 Aston Villa",
       "at": "2026-12-13T17:26:17.315251+00:00"
+    },
+    {
+      "id": "ht:esp.1:401882768",
+      "status": "posted",
+      "title": "HT Real Sociedad 1-0 Getafe",
+      "at": "2026-12-13T18:28:24.142626+00:00"
     }
   ],
   "fixtures": [
@@ -737,6 +743,12 @@
       "media_id": "17994033383872010",
       "at": "2026-12-13T17:26:17.315251+00:00",
       "summary": "HT Coventry City 0-2 Aston Villa"
+    },
+    {
+      "slot": "La Liga · Half time",
+      "media_id": "18107110388388213",
+      "at": "2026-12-13T18:28:24.142626+00:00",
+      "summary": "HT Real Sociedad 1-0 Getafe"
     }
   ]
 }
