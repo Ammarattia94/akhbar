@@ -272,6 +272,12 @@
       "status": "posted",
       "title": "HT Deportivo 1-0 Athletic Club",
       "at": "2026-12-13T16:10:15.921966+00:00"
+    },
+    {
+      "id": "esp.1:401882774",
+      "status": "posted",
+      "title": "Deportivo 1-1 Athletic Club",
+      "at": "2026-12-13T17:14:37.888464+00:00"
     }
   ],
   "fixtures": [
@@ -713,6 +719,12 @@
       "media_id": "18144900850627851",
       "at": "2026-12-13T16:10:15.921966+00:00",
       "summary": "HT Deportivo 1-0 Athletic Club"
+    },
+    {
+      "slot": "La Liga",
+      "media_id": "17920256088488594",
+      "at": "2026-12-13T17:14:37.888464+00:00",
+      "summary": "Deportivo 1-1 Athletic Club | MVP Bil Nsongo"
     }
   ]
 }
