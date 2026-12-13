@@ -210,7 +210,8 @@ def test_every_fpl_theme_builds(bootstrap, fixtures):
 
 
 @respx.mock
-def test_story_publish_sequence():
+def test_story_publish_sequence(monkeypatch):
+    monkeypatch.setattr("agency_gate.approve",lambda *a: "")
     base = "https://graph.facebook.com"
     create = respx.post(f"{base}/42/media").mock(return_value=httpx.Response(200, json={"id": "c1"}))
     respx.get(f"{base}/c1").mock(return_value=httpx.Response(200, json={"status_code": "FINISHED"}))

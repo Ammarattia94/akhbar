@@ -65,6 +65,7 @@ NEWS = {"kind": "single", "label": "News", "images": ["99/news.jpg"], "caption":
 
 @pytest.fixture
 def publish(tmp_path, monkeypatch):
+    monkeypatch.setattr("agency_gate.approve", lambda channel,caption,sources: caption)
     """Runs the guard (and with it the bot's publish command) for a run with two posts: a match, then a news post.
     Returns (exit code, verdict, state, pretend Instagram)."""
     import akhbar.__main__ as bot

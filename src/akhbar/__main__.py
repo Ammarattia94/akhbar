@@ -278,6 +278,9 @@ def cmd_publish(args) -> int:
     stories = bool(load_config().get("instagram", {}).get("stories", True))
     ig = _instagram()
     failures = 0
+    from agency_strategy import prioritize
+    posts = prioritize(posts,[str(p.get("label","")).split(" ⚠️")[0].strip() for p in posts],
+                       manifest.get("created_at","")[:10])
     for post in posts:
         try:
             _publish_one(ig, post, base, Path(args.site), stories)

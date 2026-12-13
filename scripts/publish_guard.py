@@ -76,7 +76,8 @@ class Tracker:
 
     def outcome(self, caption: str) -> tuple[str, str]:
         """none | refused | asked | published (+ the media id), for the post with this caption."""
-        mine = [a for a in self.asked if a["caption"] in (caption, None)]  # None: a container the guard did not see being made
+        from agency_gate import normalize
+        mine = [a for a in self.asked if a["caption"] is None or normalize(a["caption"]) == normalize(caption or "")]  # None: a container the guard did not see being made
         done = next((a for a in mine if a["state"] == "published"), None)
         if done:
             return "published", done["media_id"]

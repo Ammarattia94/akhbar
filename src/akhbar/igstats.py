@@ -165,7 +165,9 @@ def collect(ig, posts: list[dict], state_dir: Path, now: datetime | None = None,
                 out[mid] = {**before, **row}
 
     listed = {str(p.get("media_id")) for p in posts if _when(p.get("at", "")) and now - _when(p["at"]) <= timedelta(days=KEEP_DAYS)}
-    _save(stats_path, {"updated": _stamp(now), "posts": out, "gone": sorted(gone & listed)})
+    from agency_strategy import remember
+    history = remember(before_run.get("strategy24", {}), out, now)
+    _save(stats_path, {"updated": _stamp(now), "posts": out, "gone": sorted(gone & listed), "strategy24":history})
     rows = sorted(days.values(), key=lambda r: r["date"])[-GROWTH_DAYS:]
     if rows:
         _save(growth_path, {"updated": _stamp(now), "days": rows})

@@ -78,6 +78,8 @@ class Instagram:
 
     # ---- public ---------------------------------------------------------------------------
     def post_image(self, image_url: str, caption: str) -> str:
+        import agency_gate
+        caption = agency_gate.approve("pitchpulse", caption, [image_url])
         cid = self._create(image_url=image_url, caption=caption)
         self.wait_ready(cid)
         media_id = self._publish(cid)
@@ -87,6 +89,8 @@ class Instagram:
     def post_carousel(self, image_urls: list[str], caption: str) -> str:
         if not 2 <= len(image_urls) <= 10:
             raise InstagramError(f"carousel needs 2-10 images, got {len(image_urls)}")
+        import agency_gate
+        caption = agency_gate.approve("pitchpulse", caption, image_urls)
         children = [self._create(image_url=u, is_carousel_item="true") for u in image_urls]
         for c in children:
             self.wait_ready(c)
@@ -97,6 +101,8 @@ class Instagram:
         return media_id
 
     def post_story(self, image_url: str) -> str:
+        import agency_gate
+        agency_gate.approve("story", "", [image_url])
         cid = self._create(image_url=image_url, media_type="STORIES")
         self.wait_ready(cid)
         media_id = self._publish(cid)

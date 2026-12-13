@@ -208,6 +208,12 @@ jobs:
         with:
           ref: ${{ github.ref_name }}
 
+      - name: Check editorial media tools
+        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/editor-v1
+          key: editorial-cpu-b8299-qwen3vl-52d6c8-v1
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

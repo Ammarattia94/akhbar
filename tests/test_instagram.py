@@ -7,6 +7,12 @@ from akhbar.publish.instagram import Instagram, InstagramError
 BASE = "https://graph.facebook.com"
 
 
+import pytest
+
+@pytest.fixture(autouse=True)
+def mock_editor(monkeypatch):
+    monkeypatch.setattr("agency_gate.approve",lambda channel,caption,sources: caption)
+
 def make(client=None):
     return Instagram("123", "EAAtoken", poll_interval=0, poll_timeout=5, client=client or httpx.Client())
 
