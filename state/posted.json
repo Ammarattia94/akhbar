@@ -224,6 +224,24 @@
       "status": "posted",
       "title": "HT Atlético Madrid 2-2 Valencia",
       "at": "2026-12-13T13:54:48.292767+00:00"
+    },
+    {
+      "id": "ht:eng.1:401878746",
+      "status": "posted",
+      "title": "HT Arsenal 1-1 AFC Bournemouth",
+      "at": "2026-12-13T14:50:39.358141+00:00"
+    },
+    {
+      "id": "ht:eng.1:401878745",
+      "status": "posted",
+      "title": "HT Brighton & Hove Albion 1-0 Everton",
+      "at": "2026-12-13T14:51:01.551957+00:00"
+    },
+    {
+      "id": "ht:eng.1:401878741",
+      "status": "posted",
+      "title": "HT Sunderland 1-1 Nottingham Forest",
+      "at": "2026-12-13T14:51:32.046579+00:00"
     }
   ],
   "fixtures": [
@@ -617,6 +635,24 @@
       "media_id": "18134669890693068",
       "at": "2026-12-13T13:54:48.292767+00:00",
       "summary": "HT Atlético Madrid 2-2 Valencia"
+    },
+    {
+      "slot": "Premier League · Half time",
+      "media_id": "17918629872490458",
+      "at": "2026-12-13T14:50:39.358141+00:00",
+      "summary": "HT Arsenal 1-1 AFC Bournemouth"
+    },
+    {
+      "slot": "Premier League · Half time",
+      "media_id": "18171211285424282",
+      "at": "2026-12-13T14:51:01.551957+00:00",
+      "summary": "HT Brighton & Hove Albion 1-0 Everton"
+    },
+    {
+      "slot": "Premier League · Half time",
+      "media_id": "18664717819041553",
+      "at": "2026-12-13T14:51:32.046579+00:00",
+      "summary": "HT Sunderland 1-1 Nottingham Forest"
     }
   ]
 }
