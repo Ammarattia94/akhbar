@@ -248,6 +248,12 @@
       "status": "posted",
       "title": "Atlético Madrid 2-2 Valencia",
       "at": "2026-12-13T14:59:19.995403+00:00"
+    },
+    {
+      "id": "eng.1:401878746",
+      "status": "posted",
+      "title": "Arsenal 4-1 AFC Bournemouth",
+      "at": "2026-12-13T16:00:06.281678+00:00"
     }
   ],
   "fixtures": [
@@ -665,6 +671,12 @@
       "media_id": "18139247107592447",
       "at": "2026-12-13T14:59:19.995403+00:00",
       "summary": "Atlético Madrid 2-2 Valencia | MVP Arnaut Danjuma"
+    },
+    {
+      "slot": "Premier League",
+      "media_id": "18308356351293936",
+      "at": "2026-12-13T16:00:06.281678+00:00",
+      "summary": "Arsenal 4-1 AFC Bournemouth | MVP Martin Ødegaard"
     }
   ]
 }
