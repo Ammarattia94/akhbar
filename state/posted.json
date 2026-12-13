@@ -278,6 +278,12 @@
       "status": "posted",
       "title": "Deportivo 1-1 Athletic Club",
       "at": "2026-12-13T17:14:37.888464+00:00"
+    },
+    {
+      "id": "ht:eng.1:401879208",
+      "status": "posted",
+      "title": "HT Coventry City 0-2 Aston Villa",
+      "at": "2026-12-13T17:26:17.315251+00:00"
     }
   ],
   "fixtures": [
@@ -725,6 +731,12 @@
       "media_id": "17920256088488594",
       "at": "2026-12-13T17:14:37.888464+00:00",
       "summary": "Deportivo 1-1 Athletic Club | MVP Bil Nsongo"
+    },
+    {
+      "slot": "Premier League · Half time",
+      "media_id": "17994033383872010",
+      "at": "2026-12-13T17:26:17.315251+00:00",
+      "summary": "HT Coventry City 0-2 Aston Villa"
     }
   ]
 }
