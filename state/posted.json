@@ -302,6 +302,12 @@
       "status": "posted",
       "title": "Real Sociedad 2-0 Getafe",
       "at": "2026-12-13T19:40:29.826808+00:00"
+    },
+    {
+      "id": "ht:eng.1:401879207",
+      "status": "posted",
+      "title": "HT Crystal Palace 1-0 Manchester United",
+      "at": "2026-12-13T19:55:23.646710+00:00"
     }
   ],
   "fixtures": [
@@ -773,6 +779,12 @@
       "media_id": "18511047442096522",
       "at": "2026-12-13T19:40:29.826808+00:00",
       "summary": "Real Sociedad 2-0 Getafe | MVP Carlos Soler"
+    },
+    {
+      "slot": "Premier League · Half time",
+      "media_id": "18175358350484189",
+      "at": "2026-12-13T19:55:23.646710+00:00",
+      "summary": "HT Crystal Palace 1-0 Manchester United"
     }
   ]
 }
