@@ -218,6 +218,12 @@
       "status": "posted",
       "title": "Real Betis 1-1 Racing Santander",
       "at": "2026-12-12T21:59:37.457641+00:00"
+    },
+    {
+      "id": "ht:esp.1:401882776",
+      "status": "posted",
+      "title": "HT Atlético Madrid 2-2 Valencia",
+      "at": "2026-12-13T13:54:48.292767+00:00"
     }
   ],
   "fixtures": [
@@ -605,6 +611,12 @@
       "media_id": "17950953588380615",
       "at": "2026-12-13T07:03:46.597082+00:00",
       "summary": "Today's matches: 9 games"
+    },
+    {
+      "slot": "La Liga · Half time",
+      "media_id": "18134669890693068",
+      "at": "2026-12-13T13:54:48.292767+00:00",
+      "summary": "HT Atlético Madrid 2-2 Valencia"
     }
   ]
 }
