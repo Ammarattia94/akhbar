@@ -326,6 +326,18 @@
       "status": "posted",
       "title": "Real Madrid 5-0 Osasuna",
       "at": "2026-12-13T21:59:15.274948+00:00"
+    },
+    {
+      "id": "ht:eng.1:401879205",
+      "status": "posted",
+      "title": "HT Hull City 2-0 Tottenham Hotspur",
+      "at": "2026-12-14T20:53:36.593905+00:00"
+    },
+    {
+      "id": "ht:esp.1:401882772",
+      "status": "posted",
+      "title": "HT Espanyol 1-0 Celta Vigo",
+      "at": "2026-12-14T20:54:12.917033+00:00"
     }
   ],
   "fixtures": [
@@ -831,6 +843,18 @@
       "media_id": "18111782068967628",
       "at": "2026-12-14T07:03:28.536024+00:00",
       "summary": "Today's matches: 2 games"
+    },
+    {
+      "slot": "Premier League · Half time",
+      "media_id": "18120988412586414",
+      "at": "2026-12-14T20:53:36.593905+00:00",
+      "summary": "HT Hull City 2-0 Tottenham Hotspur"
+    },
+    {
+      "slot": "La Liga · Half time",
+      "media_id": "18117578381271933",
+      "at": "2026-12-14T20:54:12.917033+00:00",
+      "summary": "HT Espanyol 1-0 Celta Vigo"
     }
   ]
 }
