@@ -338,6 +338,12 @@
       "status": "posted",
       "title": "HT Espanyol 1-0 Celta Vigo",
       "at": "2026-12-14T20:54:12.917033+00:00"
+    },
+    {
+      "id": "esp.1:401882772",
+      "status": "posted",
+      "title": "Espanyol 1-1 Celta Vigo",
+      "at": "2026-12-14T22:02:11.246057+00:00"
     }
   ],
   "fixtures": [
@@ -855,6 +861,12 @@
       "media_id": "18117578381271933",
       "at": "2026-12-14T20:54:12.917033+00:00",
       "summary": "HT Espanyol 1-0 Celta Vigo"
+    },
+    {
+      "slot": "La Liga ⚠️ no verified photo for Javi Hernandez",
+      "media_id": "18138567007843204",
+      "at": "2026-12-14T22:02:11.246057+00:00",
+      "summary": "Espanyol 1-1 Celta Vigo | MVP Javi Hernandez"
     }
   ]
 }
