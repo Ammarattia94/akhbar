@@ -344,6 +344,12 @@
       "status": "posted",
       "title": "Espanyol 1-1 Celta Vigo",
       "at": "2026-12-14T22:02:11.246057+00:00"
+    },
+    {
+      "id": "eng.1:401879205",
+      "status": "posted",
+      "title": "Hull City 2-0 Tottenham Hotspur",
+      "at": "2026-12-14T22:05:46.096668+00:00"
     }
   ],
   "fixtures": [
@@ -867,6 +873,12 @@
       "media_id": "18138567007843204",
       "at": "2026-12-14T22:02:11.246057+00:00",
       "summary": "Espanyol 1-1 Celta Vigo | MVP Javi Hernandez"
+    },
+    {
+      "slot": "Premier League",
+      "media_id": "18121181033040577",
+      "at": "2026-12-14T22:05:46.096668+00:00",
+      "summary": "Hull City 2-0 Tottenham Hotspur | MVP Konstantinos Tzolakis"
     }
   ]
 }
