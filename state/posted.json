@@ -374,7 +374,16 @@
       "games": 2
     }
   ],
-  "leaders": [],
+  "leaders": [
+    {
+      "date": "2026-12-15",
+      "sig": {
+        "eng.1": "bce3cbacd360",
+        "esp.1": "2e6749974247",
+        "uefa.champions": "87545da84868"
+      }
+    }
+  ],
   "tables": [
     {
       "league": "eng.1",
@@ -949,6 +958,12 @@
       "media_id": "17921495796548472",
       "at": "2026-12-15T08:05:40.050782+00:00",
       "summary": "La Liga table after matchday 16"
+    },
+    {
+      "slot": "Top scorers & assists",
+      "media_id": "18036228581911005",
+      "at": "2026-12-15T11:05:14.530834+00:00",
+      "summary": "Top scorers & assists: Premier League, La Liga, Champions League"
     }
   ]
 }
