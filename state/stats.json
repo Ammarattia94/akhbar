@@ -25,14 +25,6 @@
    "read": "2026-12-26T01:42:35Z",
    "summary": "HT Real Betis 0-1 Racing Santander"
   },
-  "17906901699674588": {
-   "at": "2026-12-12T15:51:57.730016+00:00",
-   "comments": 0,
-   "kind": "Premier League · Half time",
-   "likes": 0,
-   "read": "2026-12-26T01:42:35Z",
-   "summary": "HT Liverpool 0-0 Leeds United"
-  },
   "17918629872490458": {
    "at": "2026-12-13T14:50:39.358141+00:00",
    "comments": 0,
@@ -105,22 +97,6 @@
    "read": "2026-12-26T01:42:35Z",
    "summary": "Top scorers & assists: Premier League, La Liga, Champions League"
   },
-  "18045657452698602": {
-   "at": "2026-12-12T15:08:56.088641+00:00",
-   "comments": 0,
-   "kind": "La Liga",
-   "likes": 0,
-   "read": "2026-12-26T01:42:35Z",
-   "summary": "Levante 3-3 Alavés | MVP Petar Ratkov"
-  },
-  "18060207419809921": {
-   "at": "2026-12-12T17:00:59.542925+00:00",
-   "comments": 0,
-   "kind": "Premier League",
-   "likes": 0,
-   "read": "2026-12-26T01:42:35Z",
-   "summary": "Liverpool 0-0 Leeds United | MVP James Trafford"
-  },
   "18079551773769955": {
    "at": "2026-12-13T21:01:49.648770+00:00",
    "comments": 0,
@@ -137,14 +113,6 @@
    "read": "2026-12-26T01:42:35Z",
    "summary": "HT Manchester City 0-1 Chelsea"
   },
-  "18103232540225431": {
-   "at": "2026-12-12T16:57:56.412088+00:00",
-   "comments": 0,
-   "kind": "Premier League",
-   "likes": 0,
-   "read": "2026-12-26T01:42:35Z",
-   "summary": "Ipswich Town 0-3 Newcastle United | MVP Matias Fernandez-Pardo"
-  },
   "18107110388388213": {
    "at": "2026-12-13T18:28:24.142626+00:00",
    "comments": 0,
@@ -152,14 +120,6 @@
    "likes": 0,
    "read": "2026-12-26T01:42:35Z",
    "summary": "HT Real Sociedad 1-0 Getafe"
-  },
-  "18109759157203637": {
-   "at": "2026-12-12T17:06:06.365204+00:00",
-   "comments": 0,
-   "kind": "Premier League",
-   "likes": 0,
-   "read": "2026-12-26T01:42:35Z",
-   "summary": "Fulham 0-2 Brentford | MVP Caoimhín Kelleher"
   },
   "18111782068967628": {
    "at": "2026-12-14T07:03:28.536024+00:00",
@@ -169,14 +129,6 @@
    "read": "2026-12-26T01:42:35Z",
    "summary": "Today's matches: 2 games"
   },
-  "18115647677251740": {
-   "at": "2026-12-12T13:52:37.230643+00:00",
-   "comments": 0,
-   "kind": "La Liga · Half time",
-   "likes": 2,
-   "read": "2026-12-26T01:42:35Z",
-   "summary": "HT Levante 2-0 Alavés"
-  },
   "18117578381271933": {
    "at": "2026-12-14T20:54:12.917033+00:00",
    "comments": 0,
@@ -184,14 +136,6 @@
    "likes": 0,
    "read": "2026-12-26T01:42:35Z",
    "summary": "HT Espanyol 1-0 Celta Vigo"
-  },
-  "18120633893120109": {
-   "at": "2026-12-12T15:51:15.909363+00:00",
-   "comments": 0,
-   "kind": "Premier League · Half time",
-   "likes": 0,
-   "read": "2026-12-26T01:42:35Z",
-   "summary": "HT Ipswich Town 0-3 Newcastle United"
   },
   "18120988412586414": {
    "at": "2026-12-14T20:53:36.593905+00:00",
@@ -216,30 +160,6 @@
    "likes": 0,
    "read": "2026-12-26T01:42:35Z",
    "summary": "Sunderland 2-2 Nottingham Forest | MVP Dan Ndoye"
-  },
-  "18130364989900377": {
-   "at": "2026-12-12T16:05:40.808861+00:00",
-   "comments": 0,
-   "kind": "La Liga · Half time",
-   "likes": 0,
-   "read": "2026-12-26T01:42:35Z",
-   "summary": "HT Villarreal 1-0 Rayo Vallecano"
-  },
-  "18132592841482004": {
-   "at": "2026-12-12T15:55:02.421278+00:00",
-   "comments": 0,
-   "kind": "Premier League · Half time",
-   "likes": 0,
-   "read": "2026-12-26T01:42:35Z",
-   "summary": "HT Fulham 0-2 Brentford"
-  },
-  "18133017262882431": {
-   "at": "2026-12-12T17:11:45.781589+00:00",
-   "comments": 0,
-   "kind": "La Liga",
-   "likes": 0,
-   "read": "2026-12-26T01:42:35Z",
-   "summary": "Villarreal 2-0 Rayo Vallecano | MVP Nicolas Pépé"
   },
   "18134669890693068": {
    "at": "2026-12-13T13:54:48.292767+00:00",
@@ -522,5 +442,5 @@
    "likes": 0
   }
  },
- "updated": "2026-12-26T10:34:00Z"
+ "updated": "2026-12-26T17:50:14Z"
 }
