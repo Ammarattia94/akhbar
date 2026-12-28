@@ -6,7 +6,7 @@
    "comments": 0,
    "kind": "League table",
    "likes": 0,
-   "read": "2026-12-27T06:28:21Z",
+   "read": "2026-12-28T01:39:15Z",
    "summary": "Premier League table after matchday 15"
   },
   "17921495796548472": {
@@ -14,7 +14,7 @@
    "comments": 0,
    "kind": "League table",
    "likes": 0,
-   "read": "2026-12-27T06:28:21Z",
+   "read": "2026-12-28T01:39:15Z",
    "summary": "La Liga table after matchday 16"
   },
   "18036228581911005": {
@@ -22,23 +22,15 @@
    "comments": 0,
    "kind": "Top scorers & assists",
    "likes": 0,
-   "read": "2026-12-27T06:28:21Z",
+   "read": "2026-12-28T01:39:15Z",
    "summary": "Top scorers & assists: Premier League, La Liga, Champions League"
-  },
-  "18079551773769955": {
-   "at": "2026-12-13T21:01:49.648770+00:00",
-   "comments": 0,
-   "kind": "Premier League",
-   "likes": 0,
-   "read": "2026-12-27T06:28:21Z",
-   "summary": "Crystal Palace 2-1 Manchester United | MVP Jean-Philippe Mateta"
   },
   "18111782068967628": {
    "at": "2026-12-14T07:03:28.536024+00:00",
    "comments": 0,
    "kind": "Today's matches",
    "likes": 0,
-   "read": "2026-12-27T06:28:21Z",
+   "read": "2026-12-28T01:39:15Z",
    "summary": "Today's matches: 2 games"
   },
   "18117578381271933": {
@@ -46,7 +38,7 @@
    "comments": 0,
    "kind": "La Liga · Half time",
    "likes": 0,
-   "read": "2026-12-27T06:28:21Z",
+   "read": "2026-12-28T01:39:15Z",
    "summary": "HT Espanyol 1-0 Celta Vigo"
   },
   "18120988412586414": {
@@ -54,7 +46,7 @@
    "comments": 0,
    "kind": "Premier League · Half time",
    "likes": 0,
-   "read": "2026-12-27T06:28:21Z",
+   "read": "2026-12-28T01:39:15Z",
    "summary": "HT Hull City 2-0 Tottenham Hotspur"
   },
   "18121181033040577": {
@@ -62,7 +54,7 @@
    "comments": 0,
    "kind": "Premier League",
    "likes": 0,
-   "read": "2026-12-27T06:28:21Z",
+   "read": "2026-12-28T01:39:15Z",
    "summary": "Hull City 2-0 Tottenham Hotspur | MVP Konstantinos Tzolakis"
   },
   "18138567007843204": {
@@ -70,24 +62,8 @@
    "comments": 0,
    "kind": "La Liga",
    "likes": 0,
-   "read": "2026-12-27T06:28:21Z",
+   "read": "2026-12-28T01:39:15Z",
    "summary": "Espanyol 1-1 Celta Vigo | MVP Javi Hernandez"
-  },
-  "18169864957536412": {
-   "at": "2026-12-13T21:59:15.274948+00:00",
-   "comments": 0,
-   "kind": "La Liga",
-   "likes": 0,
-   "read": "2026-12-27T06:28:21Z",
-   "summary": "Real Madrid 5-0 Osasuna | MVP Arda Güler"
-  },
-  "18656885608021602": {
-   "at": "2026-12-13T20:56:52.712789+00:00",
-   "comments": 0,
-   "kind": "La Liga · Half time",
-   "likes": 0,
-   "read": "2026-12-27T06:28:21Z",
-   "summary": "HT Real Madrid 1-0 Osasuna"
   }
  },
  "strategy24": {
@@ -266,5 +242,5 @@
    "likes": 0
   }
  },
- "updated": "2026-12-27T19:59:05Z"
+ "updated": "2026-12-28T01:39:15Z"
 }
