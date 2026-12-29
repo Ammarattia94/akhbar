@@ -1,31 +1,6 @@
 {
  "gone": [],
- "posts": {
-  "17885169939548165": {
-   "at": "2026-12-15T08:04:55.602667+00:00",
-   "comments": 0,
-   "kind": "League table",
-   "likes": 0,
-   "read": "2026-12-29T07:38:49Z",
-   "summary": "Premier League table after matchday 15"
-  },
-  "17921495796548472": {
-   "at": "2026-12-15T08:05:40.050782+00:00",
-   "comments": 0,
-   "kind": "League table",
-   "likes": 0,
-   "read": "2026-12-29T07:38:49Z",
-   "summary": "La Liga table after matchday 16"
-  },
-  "18036228581911005": {
-   "at": "2026-12-15T11:05:14.530834+00:00",
-   "comments": 0,
-   "kind": "Top scorers & assists",
-   "likes": 0,
-   "read": "2026-12-29T07:38:49Z",
-   "summary": "Top scorers & assists: Premier League, La Liga, Champions League"
-  }
- },
+ "posts": {},
  "strategy24": {
   "17885169939548165": {
    "at": "2026-12-15T08:04:55.602667+00:00",
@@ -202,5 +177,5 @@
    "likes": 0
   }
  },
- "updated": "2026-12-29T07:38:49Z"
+ "updated": "2026-12-29T17:30:21Z"
 }
